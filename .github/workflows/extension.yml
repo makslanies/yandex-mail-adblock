@@ -8,6 +8,10 @@ on:
       version:
         description: Optional version override for the store ZIP
         type: string
+      publish:
+        description: Publish the ZIP in GitHub Packages
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -38,3 +42,43 @@ jobs:
           name: browser-extension
           path: dist/*.zip
           if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
+    needs: test-and-package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: https://npm.pkg.github.com
+          scope: '@makslanies'
+      - uses: actions/download-artifact@v4
+        with:
+          name: browser-extension
+          path: package
+      - name: Publish extension ZIP inside an npm package
+        working-directory: package
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node <<'JS'
+          const fs = require('node:fs');
+          const archives = fs.readdirSync('.').filter(file => /^yandex-adblock-\d+(?:\.\d+){0,3}\.zip$/.test(file));
+          if (archives.length !== 1) throw new Error('Expected exactly one extension ZIP');
+          const [archive] = archives;
+          const [, chromeVersion] = /^yandex-adblock-(.+)\.zip$/.exec(archive);
+          const parts = chromeVersion.split('.');
+          const version = [...parts, '0', '0'].slice(0, 3).join('.') + (parts[3] ? '+build.' + parts[3] : '');
+          fs.writeFileSync('package.json', JSON.stringify({
+            name: '@makslanies/yandex-mail-adblock',
+            version,
+            repository: { type: 'git', url: 'https://github.com/makslanies/yandex-mail-adblock.git' },
+            files: [archive],
+            publishConfig: { registry: 'https://npm.pkg.github.com' }
+          }, null, 2));
+          JS
+          npm publish
