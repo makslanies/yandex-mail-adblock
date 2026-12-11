@@ -1,3 +1,5 @@
+importScripts('rule-sync.js');
+
 let jobs = Promise.resolve();
 
 function enqueue(task) {
@@ -58,23 +60,4 @@ chrome.runtime.onStartup.addListener(() => {
     const { counters } = await chrome.storage.local.get('counters');
     if (counters) await chrome.storage.local.set({ counters: { lifetime: counters.lifetime, tabs: {} } });
   });
-});
-
-chrome.runtime.onMessage.addListener((message, sender, respond) => {
-  if (message.type !== 'submit-picked-rule' || sender.frameId !== 0 || !sender.tab || !sender.url) return;
-  const { selector } = message;
-  if (typeof selector !== 'string' || selector.length > 1024 ||
-      !/^body(?: > [a-z][a-z0-9-]*:nth-of-type\([1-9][0-9]*\))+$/.test(selector)) {
-    respond({ ok: false });
-    return;
-  }
-
-  const host = new URL(sender.url).hostname;
-  fetch('http://127.0.0.1:8765/rules', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ host, selector }),
-    signal: AbortSignal.timeout(5000)
-  }).then(response => respond({ ok: response.ok }), () => respond({ ok: false }));
-  return true;
 });

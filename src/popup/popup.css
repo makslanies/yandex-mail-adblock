@@ -40,3 +40,7 @@ button:disabled, input:disabled { opacity: .55; cursor: default; }
 p { margin: 10px 0 0; font-size: 12px; }
 
 #pick-block, #undo-block { margin-top: 8px; }
+
+#saved-blocks { display: block; width: 100%; margin-top: 4px; }
+label[for="saved-blocks"] { display: block; margin-top: 8px; }
+#remove-block, #sync-rules { margin-top: 8px; }

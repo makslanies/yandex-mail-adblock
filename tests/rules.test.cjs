@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
 const { startServer } = require('./local-server.cjs');
 
 const root = resolve(__dirname, '..');
-const rule = { host: 'ya.ru', selector: 'body > main:nth-of-type(1) > div:nth-of-type(2)' };
+const rule = { host: 'ya.ru', path: '/', selector: 'body > main:nth-of-type(1) > div:nth-of-type(2)' };
 
 async function setup(t) {
   const directory = await mkdtemp(join(tmpdir(), 'adblock-test-'));
@@ -23,15 +23,16 @@ test('picker hides, persists and undoes blocks, sending only confirmed rules', {
   const { directory, server } = await setup(t);
   await cp(join(root, 'src'), join(directory, 'src'), { recursive: true });
   await cp(join(root, 'manifest.json'), join(directory, 'manifest.json'));
-  const background = join(directory, 'src/background.js');
+  const background = join(directory, 'src/rule-sync.js');
   const source = await readFile(background, 'utf8');
   assert.ok(source.includes('http://127.0.0.1:8765/rules'));
   await writeFile(background, source.replace('http://127.0.0.1:8765/rules', server.url));
 
-  const browser = await chromium.launchPersistentContext('', {
+  const launch = () => chromium.launchPersistentContext('', {
     channel: 'chromium',
     args: ['--disable-extensions-except=' + directory, '--load-extension=' + directory]
   });
+  const browser = await launch();
   try {
     const worker = browser.serviceWorkers()[0] || await browser.waitForEvent('serviceworker');
     const page = browser.pages()[0];
@@ -41,10 +42,10 @@ test('picker hides, persists and undoes blocks, sending only confirmed rules', {
     }));
     await page.goto('https://ya.ru/');
     await page.waitForSelector('html[data-ymab-mode=on]');
-    const command = type => worker.evaluate(async type => {
+    const command = message => worker.evaluate(async message => {
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      return chrome.tabs.sendMessage(tab.id, { type });
-    }, type);
+      return chrome.tabs.sendMessage(tab.id, typeof message === 'string' ? { type: message } : message);
+    }, message);
     const blocks = page.locator('main > div');
 
     await command('start-block-picker');
@@ -79,7 +80,49 @@ test('picker hides, persists and undoes blocks, sending only confirmed rules', {
     assert.deepEqual(await command('undo-picked-block'), { ok: true });
     await blocks.last().waitFor({ state: 'visible' });
     assert.equal(await blocks.first().isVisible(), false);
+    const saved = await command('list-picked-blocks');
+    assert.equal(saved.length, 1);
+    assert.deepEqual(await command({ type: 'remove-picked-block', selector: saved[0] }), { ok: true });
+    await blocks.first().waitFor({ state: 'visible' });
   } finally {
     await browser.close();
+  }
+
+  const second = await launch();
+  try {
+    const worker = second.serviceWorkers()[0] || await second.waitForEvent('serviceworker');
+    const page = second.pages()[0];
+    await second.route('https://ya.ru/**', route => route.fulfill({
+      contentType: 'text/html',
+      body: '<main><div>First ad</div><div>Second ad</div></main>'
+    }));
+    await page.goto('https://ya.ru/');
+    const popup = await second.newPage();
+    await popup.goto(new URL('/src/popup/popup.html', worker.url()).href);
+    const sync = () => popup.evaluate(() => chrome.runtime.sendMessage({ type: 'sync-published-rules' }));
+    const block = page.locator('main > div').last();
+
+    assert.equal(await block.isVisible(), true);
+    server.state.version = 'approved';
+    server.state.rules = [rule];
+    assert.deepEqual(await sync(), { ok: true });
+    await block.waitFor({ state: 'hidden' });
+
+    server.state.unavailable = true;
+    assert.deepEqual(await sync(), { ok: false });
+    await page.reload();
+    await block.waitFor({ state: 'hidden' });
+    await page.goto('https://ya.ru/other');
+    assert.equal(await block.isVisible(), true);
+    await page.goto('https://ya.ru/');
+    await block.waitFor({ state: 'hidden' });
+
+    server.state.unavailable = false;
+    server.state.version = 'revoked';
+    server.state.rules = [];
+    assert.deepEqual(await sync(), { ok: true });
+    await block.waitFor({ state: 'visible' });
+  } finally {
+    await second.close();
   }
 });

@@ -68,6 +68,7 @@
 
     const selector = buildSelector(element);
     if (!selectorPattern.test(selector) || selector.length > 1024) return;
+    const path = location.pathname;
     const key = pagePrefix() + selector;
     try {
       await chrome.storage.local.set({ [key]: Date.now() });
@@ -78,11 +79,13 @@
       return;
     }
 
-    if (!window.confirm(`Блок скрыт. Отправить домен ${location.hostname} и CSS-селектор на локальный сервер?\n\n${selector}`)) return;
+    if (!chrome.runtime.getManifest().host_permissions?.includes('http://127.0.0.1/*')) return;
+    if (!window.confirm(`Блок скрыт. Отправить домен ${location.hostname}, путь ${path} и CSS-селектор на локальный сервер?\n\n${selector}`)) return;
 
     try {
-      const result = await chrome.runtime.sendMessage({ type: 'submit-picked-rule', selector });
+      const result = await chrome.runtime.sendMessage({ type: 'submit-picked-rule', path, selector });
       if (!result?.ok) throw new Error('Rule submission failed');
+      window.alert('Правило отправлено на проверку.');
     } catch {
       window.alert('Правило сохранено в браузере. Локальный сервер не принял отправку.');
     }
@@ -101,6 +104,18 @@
         document.addEventListener('keydown', handleKey, true);
       }
       respond({ ok: true });
+    } else if (message.type === 'list-picked-blocks') {
+      const prefixForPage = pagePrefix();
+      respond(Object.keys(rules).filter(key => key.startsWith(prefixForPage))
+        .map(key => key.slice(prefixForPage.length)).filter(selector => selectorPattern.test(selector)));
+    } else if (message.type === 'remove-picked-block') {
+      const key = pagePrefix() + message.selector;
+      if (!rules[key]) {
+        respond({ ok: false });
+        return;
+      }
+      chrome.storage.local.remove(key).then(() => respond({ ok: true }), () => respond({ ok: false }));
+      return true;
     } else if (message.type === 'undo-picked-block') {
       const last = Object.keys(rules).filter(key => key.startsWith(pagePrefix()))
         .sort((a, b) => rules[b] - rules[a])[0];

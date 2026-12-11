@@ -1,0 +1,40 @@
+name: Test and package extension
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Optional version override for the store ZIP
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - name: Build store ZIP
+        env:
+          PACKAGE_VERSION: ${{ inputs.version }}
+        run: |
+          if [ -n "$PACKAGE_VERSION" ]; then
+            python3 scripts/package_extension.py --version "$PACKAGE_VERSION"
+          else
+            python3 scripts/package_extension.py
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-extension
+          path: dist/*.zip
+          if-no-files-found: error

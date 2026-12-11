@@ -2,9 +2,9 @@
   "manifest_version": 3,
   "name": "Яндекс без рекламы",
   "description": "Скрывает рекламу в Яндекс Почте, Диске, Формах, Погоде и на ya.ru.",
-  "version": "0.4",
+  "version": "0.5",
   "minimum_chrome_version": "106",
-  "permissions": ["storage", "activeTab"],
+  "permissions": ["storage", "activeTab", "alarms"],
   "host_permissions": ["http://127.0.0.1/*"],
   "icons": { "128": "src/icons/icon128.png" },
   "background": { "service_worker": "src/background.js" },
@@ -21,7 +21,7 @@
         "https://yandex.ru/pogoda*"
       ],
       "css": ["src/styles.css"],
-      "js": ["src/content.js", "src/picker.js"],
+      "js": ["src/content.js", "src/picker.js", "src/published-rules.js"],
       "run_at": "document_start"
     }
   ]
