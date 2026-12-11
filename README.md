@@ -16,7 +16,7 @@
 
 ## Скриншот
 
-![Меню расширения с переключателем для ya.ru и счётчиками](media/extension-screenshot.png)
+<img src="media/extension-screenshot.png" alt="Меню расширения «Яндекс без рекламы»" width="360">
 
 ## Установка из исходников
 
