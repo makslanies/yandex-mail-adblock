@@ -8,7 +8,7 @@
 | Яндекс Диск `disk.yandex.ru` | Верхний баннер над списком файлов и нижний рекламный блок, если он отображается для аккаунта |
 | Яндекс Формы `forms.yandex.ru/admin*` | Верхний баннер и правая рекламная колонка в панели управления |
 
-[Страница проекта](https://2x2.ceo/ru/yandex-adblock/) · [Статья о разработке](https://2x2.ceo/ru/posts/yandex-adblock/) · [Политика конфиденциальности](https://2x2.ceo/ru/yandex-adblock/privacy/)
+[Страница проекта](https://2x2.ceo/ru/yandex-adblock/) · [Статья на русском](https://2x2.ceo/ru/posts/yandex-adblock/) · [Article in English](https://2x2.ceo/posts/yandex-adblock/) · [Политика конфиденциальности](https://2x2.ceo/ru/yandex-adblock/privacy/)
 
 ## Установка из исходников
 
