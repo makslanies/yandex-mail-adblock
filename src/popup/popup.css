@@ -19,6 +19,7 @@ main { padding: 18px; }
 h1 { margin: 0 0 16px; font-size: 19px; }
 .setting, dl div { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .setting { cursor: pointer; }
+.setting + .setting { margin-top: 8px; }
 input { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; }
 dl { background: var(--surface); padding: 10px 12px; margin: 16px 0; border-radius: 9px; }
 dl div + div { margin-top: 6px; }

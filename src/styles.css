@@ -47,6 +47,10 @@
     .top-direct-line > #top-direct-line,
     .root__bottom-ad[data-testid="direct"]:has(> iframe[data-testid="direct-iframe"])
   ),
+:root[data-ymab-mode="on"]
+  body > main.body__wrapper > div.body__content.body__content_feed_yes,
+:root[data-ymab-mode="on"]
+  body > main.body__wrapper > div.body__content > .main-home-banner__wrapper:has(.direct-close-block),
 :root[data-ymab-mode="on"] [data-ymab-ad] {
   display: none !important;
 }

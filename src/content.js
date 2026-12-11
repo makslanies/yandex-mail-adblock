@@ -1,6 +1,7 @@
 (() => {
   const modeAttribute = 'data-ymab-mode';
   const adAttribute = 'data-ymab-ad';
+  const isYaRu = location.hostname === 'ya.ru';
 
   // Левая колонка: точный слот карусели из DOM Почты. Родительская
   // колонка содержит папки и кнопки, поэтому помечаем только сам слот.
@@ -77,7 +78,16 @@
     '[contenteditable]', 'form', 'a[href^="#message/"]', 'a[href*="#/message/"]'
   ].join(', ');
 
-  const candidates = [carousel, knownPlacements, diskPlacements, slots, cards].join(', ');
+  // Главная ya.ru: лента «Ритм» и отдельная обёртка баннера Директа
+  // под поиском. Внешний body__content содержит также подсказки поиска.
+  const homeContent = 'body > main.body__wrapper > div.body__content';
+  const homePlacements = [
+    `${homeContent}.body__content_feed_yes`,
+    `${homeContent} > .main-home-banner__wrapper:has(.direct-close-block)`
+  ].join(', ');
+  const candidates = isYaRu
+    ? homePlacements
+    : [carousel, knownPlacements, diskPlacements, slots, cards].join(', ');
   const marked = new Set();
   const counted = new WeakSet();
   const dirty = new Set();
@@ -90,7 +100,9 @@
   let retry;
 
   function matchesAd(element) {
-    if (!element.isConnected || element.closest(protectedUI)) return false;
+    if (!element.isConnected) return false;
+    if (isYaRu) return element.matches(homePlacements);
+    if (element.closest(protectedUI)) return false;
     // Диалоги и формы самого РСЯ внутри известного слота тоже часть рекламы.
     if (element.matches(diskPlacements)) return true;
     if (element.querySelector(protectedUI)) return false;
@@ -195,8 +207,8 @@
   });
 
   function apply(settings) {
-    const enabled = settings.enabled !== false;
-    debug = settings.debug === true;
+    const enabled = settings.enabled !== false && (!isYaRu || settings.yaRuEnabled !== false);
+    debug = enabled && settings.debug === true;
     document.documentElement.setAttribute(modeAttribute, enabled ? (debug ? 'debug' : 'on') : 'off');
     observer.disconnect();
     cancelAnimationFrame(frame);
@@ -223,12 +235,14 @@
   let revision = 0;
   async function loadSettings() {
     const request = ++revision;
-    const settings = await chrome.storage.local.get({ enabled: true, debug: false });
+    const settings = await chrome.storage.local.get({ enabled: true, yaRuEnabled: true, debug: false });
     if (request === revision) apply(settings);
   }
 
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && ('enabled' in changes || 'debug' in changes)) void loadSettings();
+    if (area === 'local' && ('enabled' in changes || 'debug' in changes || (isYaRu && 'yaRuEnabled' in changes))) {
+      void loadSettings();
+    }
   });
   chrome.runtime.onMessage.addListener((message, _sender, respond) => {
     if (message.type === 'page-stats') respond({ current, detected, debug });

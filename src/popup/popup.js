@@ -1,12 +1,14 @@
 const enabled = document.querySelector('#enabled');
+const yaRuEnabled = document.querySelector('#ya-ru-enabled');
 const debug = document.querySelector('#debug');
 const current = document.querySelector('#current');
 const currentLabel = document.querySelector('#current-label');
 const lifetime = document.querySelector('#lifetime');
 const status = document.querySelector('#status');
 const reload = document.querySelector('#reload');
-const supportedURL = /^https?:\/\/mail\.yandex\.(ru|by|kz)\/|^https:\/\/disk\.yandex\.ru\/|^https:\/\/forms\.yandex\.ru\/admin/;
+const supportedURL = /^https?:\/\/mail\.yandex\.(ru|by|kz)\/|^https:\/\/disk\.yandex\.ru\/|^https:\/\/forms\.yandex\.ru\/admin|^https:\/\/ya\.ru\//;
 const format = new Intl.NumberFormat('ru');
+const defaults = { enabled: true, yaRuEnabled: true, debug: false };
 let saving = false;
 let saveError = false;
 
@@ -14,6 +16,8 @@ function renderSettings(settings) {
   enabled.checked = settings.enabled !== false;
   debug.setAttribute('aria-pressed', String(settings.debug === true));
   enabled.disabled = saving;
+  yaRuEnabled.checked = settings.yaRuEnabled !== false;
+  yaRuEnabled.disabled = saving || !enabled.checked;
   debug.disabled = saving || !enabled.checked;
 }
 
@@ -35,7 +39,7 @@ async function refreshPage() {
     needsReload = supportedURL.test(tab?.url ?? '');
     message = needsReload
       ? 'Расширение ещё не подключено к этой вкладке.'
-      : 'Откройте вкладку Яндекс Почты, Диска или Форм, чтобы увидеть счётчик страницы.';
+      : 'Откройте Почту, Диск, Формы или главную Яндекса, чтобы увидеть счётчик.';
   }
   if (currentLabel.textContent !== label) currentLabel.textContent = label;
   if (current.textContent !== value) current.textContent = value;
@@ -48,6 +52,7 @@ async function refreshPage() {
 async function save(change) {
   saving = true;
   enabled.disabled = true;
+  yaRuEnabled.disabled = true;
   debug.disabled = true;
   try {
     await chrome.storage.local.set(change);
@@ -56,7 +61,7 @@ async function save(change) {
     saveError = true;
   } finally {
     saving = false;
-    renderSettings(await chrome.storage.local.get({ enabled: true, debug: false }));
+    renderSettings(await chrome.storage.local.get(defaults));
     await refreshPage();
   }
 }
@@ -70,18 +75,19 @@ reload.addEventListener('click', async () => {
 });
 
 enabled.addEventListener('change', () => void save({ enabled: enabled.checked }));
+yaRuEnabled.addEventListener('change', () => void save({ yaRuEnabled: yaRuEnabled.checked }));
 debug.addEventListener('click', () => void save({ debug: debug.getAttribute('aria-pressed') !== 'true' }));
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;
   if (changes.counters) lifetime.textContent = format.format(changes.counters.newValue?.lifetime ?? 0);
-  if (!saving && ('enabled' in changes || 'debug' in changes)) {
-    void chrome.storage.local.get({ enabled: true, debug: false }).then(renderSettings);
+  if (!saving && Object.keys(defaults).some(key => key in changes)) {
+    void chrome.storage.local.get(defaults).then(renderSettings);
   }
 });
 
 async function init() {
-  const settings = await chrome.storage.local.get({ enabled: true, debug: false, counters: null });
+  const settings = await chrome.storage.local.get({ ...defaults, counters: null });
   renderSettings(settings);
   lifetime.textContent = format.format(settings.counters?.lifetime ?? 0);
   await refreshPage();
