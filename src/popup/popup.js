@@ -95,3 +95,26 @@ async function init() {
 }
 
 void init();
+
+async function sendPickerCommand(type) {
+  const note = document.querySelector('#picker-status');
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const result = await chrome.tabs.sendMessage(tab.id, { type }, { frameId: 0 });
+    if (type === 'start-block-picker' && result?.ok) {
+      window.close();
+      return;
+    }
+    if (type === 'start-block-picker') {
+      note.textContent = 'Включите блокировку на этой странице и выключите режим отладки.';
+    } else {
+      note.textContent = result?.ok ? 'Последний блок восстановлен.' : 'На этой странице нет сохранённых блоков.';
+    }
+  } catch {
+    note.textContent = 'Откройте поддерживаемую страницу или обновите её.';
+  }
+  note.hidden = false;
+}
+
+document.querySelector('#pick-block').addEventListener('click', () => void sendPickerCommand('start-block-picker'));
+document.querySelector('#undo-block').addEventListener('click', () => void sendPickerCommand('undo-picked-block'));

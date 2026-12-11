@@ -69,3 +69,9 @@
   outline: 2px solid #ff3030 !important;
   outline-offset: -2px !important;
 }
+
+[data-ymab-pick-hover] {
+  outline: 3px solid #e23650 !important;
+  outline-offset: -3px !important;
+  cursor: crosshair !important;
+}

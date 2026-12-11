@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Яндекс Почта, Диск и Формы без рекламы</title>
+  <title>Яндекс без рекламы</title>
   <link rel="stylesheet" href="popup.css">
   <script src="popup.js" defer></script>
 </head>
@@ -23,6 +23,9 @@
       <div><dt>За всё время</dt><dd id="lifetime">—</dd></div>
     </dl>
     <button id="debug" type="button" aria-pressed="false" disabled>Режим отладки</button>
+    <button id="pick-block" type="button">Выбрать блок</button>
+    <button id="undo-block" type="button">Вернуть последний блок</button>
+    <p id="picker-status" role="status" hidden></p>
     <p id="status" role="status" hidden></p>
     <button id="reload" type="button" hidden>Обновить вкладку</button>
   </main>
