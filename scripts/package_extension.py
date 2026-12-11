@@ -21,23 +21,14 @@ def main():
         parser.error("Invalid extension version")
 
     manifest["version"] = version
-    manifest.pop("host_permissions", None)
-    manifest["permissions"].remove("alarms")
-    excluded = {"src/rule-sync.js", "src/published-rules.js"}
-    for entry in manifest["content_scripts"]:
-        entry["js"] = [path for path in entry["js"] if path not in excluded]
-
     args.output.mkdir(parents=True, exist_ok=True)
     package = args.output / f"yandex-adblock-{version}.zip"
     with ZipFile(package, "w", ZIP_DEFLATED) as archive:
         archive.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2))
         for path in sorted((ROOT / "src").rglob("*")):
             relative = path.relative_to(ROOT).as_posix()
-            if path.is_file() and relative not in excluded and not path.name.startswith("."):
-                if relative == manifest["background"]["service_worker"]:
-                    archive.writestr(relative, path.read_text().removeprefix("importScripts('rule-sync.js');\n\n"))
-                else:
-                    archive.write(path, relative)
+            if path.is_file() and not path.name.startswith("."):
+                archive.write(path, relative)
     print(package)
 
 

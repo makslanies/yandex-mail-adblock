@@ -123,7 +123,6 @@ const savedBlocks = document.querySelector('#saved-blocks');
 const removeBlock = document.querySelector('#remove-block');
 const rulesStatus = document.querySelector('#rules-status');
 const syncRules = document.querySelector('#sync-rules');
-syncRules.hidden = !chrome.runtime.getManifest().host_permissions?.includes('http://127.0.0.1/*');
 
 async function activePageMessage(message) {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });

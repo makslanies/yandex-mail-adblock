@@ -5,7 +5,7 @@
   "version": "0.5",
   "minimum_chrome_version": "106",
   "permissions": ["storage", "activeTab", "alarms"],
-  "host_permissions": ["http://127.0.0.1/*"],
+  "host_permissions": ["https://blockads.2x2.ceo/*"],
   "icons": { "128": "src/icons/icon128.png" },
   "background": { "service_worker": "src/background.js" },
   "action": { "default_popup": "src/popup/popup.html" },

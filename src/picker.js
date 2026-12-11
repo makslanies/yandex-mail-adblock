@@ -79,15 +79,14 @@
       return;
     }
 
-    if (!chrome.runtime.getManifest().host_permissions?.includes('http://127.0.0.1/*')) return;
-    if (!window.confirm(`Блок скрыт. Отправить домен ${location.hostname}, путь ${path} и CSS-селектор на локальный сервер?\n\n${selector}`)) return;
+    if (!window.confirm(`Блок скрыт. Отправить домен ${location.hostname}, путь ${path} и CSS-селектор на blockads.2x2.ceo?\n\n${selector}`)) return;
 
     try {
       const result = await chrome.runtime.sendMessage({ type: 'submit-picked-rule', path, selector });
       if (!result?.ok) throw new Error('Rule submission failed');
       window.alert('Правило отправлено на проверку.');
     } catch {
-      window.alert('Правило сохранено в браузере. Локальный сервер не принял отправку.');
+      window.alert('Правило сохранено в браузере. Сервер не принял отправку.');
     }
   }
 

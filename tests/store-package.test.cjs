@@ -6,7 +6,7 @@ const { join } = require('node:path');
 const { test } = require('node:test');
 const { chromium } = require('playwright');
 
-test('store ZIP loads and supports local picking without sending rules', { timeout: 30000 }, async t => {
+test('store ZIP loads and includes HTTPS rule sync and lets users decline sharing', { timeout: 30000 }, async t => {
   const temp = await mkdtemp(join(tmpdir(), 'adblock-store-'));
   t.after(() => rm(temp, { recursive: true }));
   const zip = execFileSync('python3', ['scripts/package_extension.py', '--output', temp], {
@@ -15,8 +15,10 @@ test('store ZIP loads and supports local picking without sending rules', { timeo
   const directory = join(temp, 'extension');
   execFileSync('unzip', ['-q', zip, '-d', directory]);
   const manifest = JSON.parse(await readFile(join(directory, 'manifest.json'), 'utf8'));
-  assert.equal(manifest.host_permissions, undefined);
-  assert.equal(manifest.permissions.includes('alarms'), false);
+  assert.deepEqual(manifest.host_permissions, ['https://blockads.2x2.ceo/*']);
+  assert.ok(manifest.permissions.includes('alarms'));
+  assert.ok((await readFile(join(directory, 'src/rule-sync.js'), 'utf8'))
+    .includes('https://blockads.2x2.ceo/rules'));
 
   const browser = await chromium.launchPersistentContext('', {
     channel: 'chromium',
@@ -43,10 +45,11 @@ test('store ZIP loads and supports local picking without sending rules', { timeo
     const block = page.locator('main > div');
     await block.click();
     await block.waitFor({ state: 'hidden' });
-    assert.deepEqual(dialogs, []);
+    assert.equal(dialogs.length, 1);
+    assert.match(dialogs[0], /blockads\.2x2\.ceo/);
     const popup = await browser.newPage();
     await popup.goto(new URL('/src/popup/popup.html', worker.url()).href);
-    assert.equal(await popup.locator('#sync-rules').isVisible(), false);
+    assert.equal(await popup.locator('#sync-rules').isVisible(), true);
   } finally {
     await browser.close();
   }

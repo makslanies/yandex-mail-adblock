@@ -1,4 +1,4 @@
-const rulesEndpoint = 'http://127.0.0.1:8765/rules';
+const rulesEndpoint = 'https://blockads.2x2.ceo/rules';
 const ruleSelector = /^body(?: > [a-z][a-z0-9-]*:nth-of-type\([1-9][0-9]*\))+$/;
 const rulePath = /^\/[^?#\x00-\x20]{0,511}$/;
 const ruleHosts = new Set([

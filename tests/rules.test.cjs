@@ -22,11 +22,13 @@ async function setup(t) {
 test('picker hides, persists and undoes blocks, sending only confirmed rules', { timeout: 30000 }, async t => {
   const { directory, server } = await setup(t);
   await cp(join(root, 'src'), join(directory, 'src'), { recursive: true });
-  await cp(join(root, 'manifest.json'), join(directory, 'manifest.json'));
+  const manifest = JSON.parse(await readFile(join(root, 'manifest.json'), 'utf8'));
+  manifest.host_permissions = ['http://127.0.0.1/*'];
+  await writeFile(join(directory, 'manifest.json'), JSON.stringify(manifest));
   const background = join(directory, 'src/rule-sync.js');
   const source = await readFile(background, 'utf8');
-  assert.ok(source.includes('http://127.0.0.1:8765/rules'));
-  await writeFile(background, source.replace('http://127.0.0.1:8765/rules', server.url));
+  assert.ok(source.includes('https://blockads.2x2.ceo/rules'));
+  await writeFile(background, source.replace('https://blockads.2x2.ceo/rules', server.url));
 
   const launch = () => chromium.launchPersistentContext('', {
     channel: 'chromium',
