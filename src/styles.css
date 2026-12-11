@@ -1,0 +1,57 @@
+/* Проверенные рекламные места в Почте, Диске и Формах. Держать синхронно с
+   carousel, knownPlacements и diskPlacements в content.js. CSS внедряется до DOM. */
+:root:not([data-ymab-mode="off"], [data-ymab-mode="debug"])
+  :is(
+    [data-testid="left-column"] > [data-testid="aside_container"] > div[data-testid="aside_promo_carousel_banner"]:not(:empty),
+    [data-testid="content-header_container"] > .DirectLine:has(> #js-messages-direct),
+    #js-mail-layout .RightColumnRoot.js-scroller-right:has(> .BannersBlock:nth-child(2):last-child > #js-main-rtb):has(> div:first-child > a[class*="DisableAdsButton__button--"]:only-child),
+    #js-mail-layout .RightColumnRoot.js-scroller-right > .BannersBlock:has(> #js-main-rtb),
+    [data-testid="floating-buttons"] > #js-neuroexpert-button:has(> button[class*="NeuroexpertButton-m__promo--"] [class*="NeuroexpertButton-m__promoText--"]),
+    .AdminAdvLayout-ContentWithTop > .TopLineAdv:has(> .g-card > button[id^="yandex_rtb_"]),
+    .AdminAdvLayout > .AdminAdvLayout-RightSpace:has(> .SideColumnAdv:only-child > button.SideColumnAdv-line[id^="yandex_rtb_"]),
+    .AdminAdvLayout-RightSpace > .SideColumnAdv:has(> button.SideColumnAdv-line[id^="yandex_rtb_"])
+  ):not(:is(
+    [data-testid^="messages-list_message-"], [data-testid^="message-view"],
+    [data-testid^="compose"], [data-testid="main-content_second-pane_container"],
+    [data-testid^="notifications_"], [data-testid^="toolbar"],
+    [data-testid^="messages-toolbar"], [data-testid^="left-column_regular-folder"],
+    [data-testid^="left-column_compose"], [data-testid^="orb-global-bar"],
+    [data-testid="labels-list-container"], [data-testid^="left-column-filter"],
+    [data-testid="left-column_scroll-footer"], [data-testid="left-column_ecosystem-footer"],
+    [role="menubar"], [role="alert"], [role="status"], [role="dialog"],
+    [contenteditable], form, a[href^="#message/"], a[href*="#/message/"]
+  ), :is(
+    [data-testid^="messages-list_message-"], [data-testid^="message-view"],
+    [data-testid^="compose"], [data-testid="main-content_second-pane_container"],
+    [data-testid^="notifications_"], [data-testid^="toolbar"],
+    [data-testid^="messages-toolbar"], [data-testid^="left-column_regular-folder"],
+    [data-testid^="left-column_compose"], [data-testid^="orb-global-bar"],
+    [data-testid="labels-list-container"], [data-testid^="left-column-filter"],
+    [data-testid="left-column_scroll-footer"], [data-testid="left-column_ecosystem-footer"],
+    [role="menubar"], [role="alert"], [role="status"], [role="dialog"],
+    [contenteditable], form, a[href^="#message/"], a[href*="#/message/"]
+  ) *, :has(:is(
+    [data-testid^="messages-list_message-"], [data-testid^="message-view"],
+    [data-testid^="compose"], [data-testid="main-content_second-pane_container"],
+    [data-testid^="notifications_"], [data-testid^="toolbar"],
+    [data-testid^="messages-toolbar"], [data-testid^="left-column_regular-folder"],
+    [data-testid^="left-column_compose"], [data-testid^="orb-global-bar"],
+    [data-testid="labels-list-container"], [data-testid^="left-column-filter"],
+    [data-testid="left-column_scroll-footer"], [data-testid="left-column_ecosystem-footer"],
+    [role="menubar"], [role="alert"], [role="status"], [role="dialog"],
+    [contenteditable], form, a[href^="#message/"], a[href*="#/message/"]
+  ))),
+:root:not([data-ymab-mode="off"], [data-ymab-mode="debug"])
+  #app :is(
+    .top-direct-line:has(> #top-direct-line:only-child),
+    .top-direct-line > #top-direct-line,
+    .root__bottom-ad[data-testid="direct"]:has(> iframe[data-testid="direct-iframe"])
+  ),
+:root[data-ymab-mode="on"] [data-ymab-ad] {
+  display: none !important;
+}
+
+:root[data-ymab-mode="debug"] [data-ymab-ad] {
+  outline: 2px solid #ff3030 !important;
+  outline-offset: -2px !important;
+}

@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Яндекс Почта, Диск и Формы без рекламы",
+  "description": "Скрывает и подсчитывает рекламные блоки в Яндекс Почте, Диске и Формах.",
+  "version": "0.2",
+  "minimum_chrome_version": "106",
+  "permissions": ["storage", "activeTab"],
+  "icons": { "128": "src/icons/icon128.png" },
+  "background": { "service_worker": "src/background.js" },
+  "action": { "default_popup": "src/popup/popup.html" },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://mail.yandex.ru/*",
+        "*://mail.yandex.by/*",
+        "*://mail.yandex.kz/*",
+        "https://disk.yandex.ru/*",
+        "https://forms.yandex.ru/admin*"
+      ],
+      "css": ["src/styles.css"],
+      "js": ["src/content.js"],
+      "run_at": "document_start"
+    }
+  ]
+}

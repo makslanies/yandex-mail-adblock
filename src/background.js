@@ -1,0 +1,61 @@
+let jobs = Promise.resolve();
+
+function enqueue(task) {
+  const operation = jobs.then(task);
+  jobs = operation.catch(error => console.error('Яндекс Почта без рекламы', error));
+  return operation;
+}
+
+function setBadge(tabId, current) {
+  return chrome.action.setBadgeText({
+    tabId,
+    text: current > 999 ? '999+' : current ? String(current) : ''
+  }).catch(() => {
+    // Вкладка могла закрыться, пока сохранялись счётчики.
+  });
+}
+
+chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  const { current, total } = message;
+  const tabId = sender.tab?.id;
+  if (message.type !== 'ad-stats' || tabId == null || sender.frameId !== 0 ||
+      !sender.documentId || sender.documentLifecycle !== 'active' ||
+      !Number.isSafeInteger(current) || !Number.isSafeInteger(total) ||
+      current < 0 || total < current) return;
+
+  enqueue(async () => {
+    const { counters } = await chrome.storage.local.get({ counters: { lifetime: 0, tabs: {} } });
+    const documents = counters.tabs[tabId] ?? {};
+    const previous = documents[sender.documentId] ?? 0;
+    if (total > previous) {
+      // Одно сохранение для накопленного итога и принятого значения
+      // документа. Повтор отчёта после остановки воркера безопасен.
+      documents[sender.documentId] = total;
+      counters.tabs[tabId] = documents;
+      counters.lifetime += total - previous;
+      await chrome.storage.local.set({ counters });
+    }
+    await setBadge(tabId, current);
+  }).then(() => respond({ ok: true }), () => respond({ ok: false }));
+  return true;
+});
+
+chrome.tabs.onUpdated.addListener((tabId, change) => {
+  if (change.status === 'loading') void enqueue(() => setBadge(tabId, 0));
+});
+
+chrome.tabs.onRemoved.addListener(tabId => {
+  void enqueue(async () => {
+    const { counters } = await chrome.storage.local.get('counters');
+    if (!counters || !(tabId in counters.tabs)) return;
+    delete counters.tabs[tabId];
+    await chrome.storage.local.set({ counters });
+  });
+});
+
+chrome.runtime.onStartup.addListener(() => {
+  void enqueue(async () => {
+    const { counters } = await chrome.storage.local.get('counters');
+    if (counters) await chrome.storage.local.set({ counters: { lifetime: counters.lifetime, tabs: {} } });
+  });
+});

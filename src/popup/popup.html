@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Яндекс Почта, Диск и Формы без рекламы</title>
+  <link rel="stylesheet" href="popup.css">
+  <script src="popup.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Яндекс без рекламы</h1>
+    <label class="setting">
+      <span>Блокировка рекламы</span>
+      <input id="enabled" type="checkbox" role="switch" disabled>
+    </label>
+    <dl>
+      <div><dt id="current-label">На странице</dt><dd id="current">—</dd></div>
+      <div><dt>За всё время</dt><dd id="lifetime">—</dd></div>
+    </dl>
+    <button id="debug" type="button" aria-pressed="false" disabled>Режим отладки</button>
+    <p id="status" role="status" hidden></p>
+    <button id="reload" type="button" hidden>Обновить вкладку</button>
+  </main>
+</body>
+</html>

@@ -1,0 +1,39 @@
+:root {
+  color-scheme: light dark;
+  --surface: #f2f4f7;
+  --accent: #284ab9;
+  --accent-text: #fff;
+  font: 14px/1.45 system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #242831;
+    --accent: #a7b9ff;
+    --accent-text: #151c35;
+  }
+}
+
+body { width: 290px; margin: 0; }
+main { padding: 18px; }
+h1 { margin: 0 0 16px; font-size: 19px; }
+.setting, dl div { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.setting { cursor: pointer; }
+input { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; }
+dl { background: var(--surface); padding: 10px 12px; margin: 16px 0; border-radius: 9px; }
+dl div + div { margin-top: 6px; }
+dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+button {
+  width: 100%;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent);
+  padding: 8px 10px;
+  font: inherit;
+  cursor: pointer;
+}
+button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
+button:disabled, input:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+p { margin: 10px 0 0; font-size: 12px; }
