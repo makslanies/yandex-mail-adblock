@@ -6,7 +6,7 @@ const currentLabel = document.querySelector('#current-label');
 const lifetime = document.querySelector('#lifetime');
 const status = document.querySelector('#status');
 const reload = document.querySelector('#reload');
-const supportedURL = /^https?:\/\/mail\.yandex\.(ru|by|kz)\/|^https:\/\/disk\.yandex\.ru\/|^https:\/\/forms\.yandex\.ru\/admin|^https:\/\/ya\.ru\//;
+const supportedURL = /^https?:\/\/mail\.yandex\.(ru|by|kz)\/|^https:\/\/disk\.yandex\.ru\/|^https:\/\/forms\.yandex\.ru\/admin|^https:\/\/ya\.ru\/|^https:\/\/yandex\.ru\/pogoda(?:[/?#]|$)/;
 const format = new Intl.NumberFormat('ru');
 const defaults = { enabled: true, yaRuEnabled: true, debug: false };
 let saving = false;
@@ -39,7 +39,7 @@ async function refreshPage() {
     needsReload = supportedURL.test(tab?.url ?? '');
     message = needsReload
       ? 'Расширение ещё не подключено к этой вкладке.'
-      : 'Откройте Почту, Диск, Формы или главную Яндекса, чтобы увидеть счётчик.';
+      : 'Откройте Почту, Диск, Формы, Погоду или главную Яндекса, чтобы увидеть счётчик.';
   }
   if (currentLabel.textContent !== label) currentLabel.textContent = label;
   if (current.textContent !== value) current.textContent = value;

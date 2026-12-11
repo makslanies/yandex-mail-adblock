@@ -2,6 +2,7 @@
   const modeAttribute = 'data-ymab-mode';
   const adAttribute = 'data-ymab-ad';
   const isYaRu = location.hostname === 'ya.ru';
+  const isWeather = location.hostname === 'yandex.ru' && /^\/pogoda(?:\/|$)/.test(location.pathname);
 
   // Левая колонка: точный слот карусели из DOM Почты. Родительская
   // колонка содержит папки и кнопки, поэтому помечаем только сам слот.
@@ -78,16 +79,26 @@
     '[contenteditable]', 'form', 'a[href^="#message/"]', 'a[href*="#/message/"]'
   ].join(', ');
 
-  // Главная ya.ru: лента «Ритм» и отдельная обёртка баннера Директа
-  // под поиском. Внешний body__content содержит также подсказки поиска.
+  // Главная ya.ru: лента «Ритм», баннер Директа и персональные подсказки
+  // Алисы под поиском. Скрываем отдельные виджеты внутри body__content.
   const homeContent = 'body > main.body__wrapper > div.body__content';
   const homePlacements = [
     `${homeContent}.body__content_feed_yes`,
-    `${homeContent} > .main-home-banner__wrapper:has(.direct-close-block)`
+    `${homeContent} > .main-home-banner__wrapper:has(.direct-close-block)`,
+    `${homeContent} > .search-prompts-root:has(> .search-prompts .search-prompts__item)`
   ].join(', ');
-  const candidates = isYaRu
-    ? homePlacements
-    : [carousel, knownPlacements, diskPlacements, slots, cards].join(', ');
+  // Погода: верхнее размещение, вставки в прогноз, правый сайдбар,
+  // нижняя витрина и оверлей. Имена CSS-модулей используются без хэшей.
+  const weatherPlacements = [
+    'div[class*="MainPage_topBlockWithMoney__"]:has(> div[class*="MainPage_moneyContainer__"]:only-child > article[class*="AppMoney_wrap__"])',
+    'div[class*="MainPage_moneyContainer__"]:has(> article[class*="AppMoney_wrap__"]:only-child)',
+    'li[class*="AppForecastMoney_wrap__"]:has(> article[class*="AppMoney_wrap__"]:only-child)',
+    'div[class*="AppMoneySidebar_wrap__"]:has(> div[class*="AppMoneySidebar_container__"]:only-child)',
+    'section#footer_ecom_adv:has(> article[class*="AppMoney_wrap__"]:only-child)',
+    'article[class*="AppMoney_wrap__"]:has(> :is([id^="money-"], [id^="adv_R-"], [id^="yandex_rtb_"], #smartBanner))'
+  ].join(', ');
+  const servicePlacements = isYaRu ? homePlacements : isWeather ? weatherPlacements : '';
+  const candidates = servicePlacements || [carousel, knownPlacements, diskPlacements, slots, cards].join(', ');
   const marked = new Set();
   const counted = new WeakSet();
   const dirty = new Set();
@@ -101,7 +112,7 @@
 
   function matchesAd(element) {
     if (!element.isConnected) return false;
-    if (isYaRu) return element.matches(homePlacements);
+    if (servicePlacements) return element.matches(servicePlacements);
     if (element.closest(protectedUI)) return false;
     // Диалоги и формы самого РСЯ внутри известного слота тоже часть рекламы.
     if (element.matches(diskPlacements)) return true;

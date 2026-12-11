@@ -51,6 +51,16 @@
   body > main.body__wrapper > div.body__content.body__content_feed_yes,
 :root[data-ymab-mode="on"]
   body > main.body__wrapper > div.body__content > .main-home-banner__wrapper:has(.direct-close-block),
+:root[data-ymab-mode="on"]
+  body > main.body__wrapper > div.body__content > .search-prompts-root:has(> .search-prompts .search-prompts__item),
+:root:not([data-ymab-mode="off"], [data-ymab-mode="debug"]) :is(
+  div[class*="MainPage_topBlockWithMoney__"]:has(> div[class*="MainPage_moneyContainer__"]:only-child > article[class*="AppMoney_wrap__"]),
+  div[class*="MainPage_moneyContainer__"]:has(> article[class*="AppMoney_wrap__"]:only-child),
+  li[class*="AppForecastMoney_wrap__"]:has(> article[class*="AppMoney_wrap__"]:only-child),
+  div[class*="AppMoneySidebar_wrap__"]:has(> div[class*="AppMoneySidebar_container__"]:only-child),
+  section#footer_ecom_adv:has(> article[class*="AppMoney_wrap__"]:only-child),
+  article[class*="AppMoney_wrap__"]:has(> :is([id^="money-"], [id^="adv_R-"], [id^="yandex_rtb_"], #smartBanner))
+),
 :root[data-ymab-mode="on"] [data-ymab-ad] {
   display: none !important;
 }
