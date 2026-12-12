@@ -6,6 +6,7 @@
   let hovered;
   let selecting = false;
   let rules = {};
+  let previewing = null;
 
   function pagePrefix() {
     return prefix + location.origin + location.pathname + ':';
@@ -13,7 +14,7 @@
 
   function render() {
     const selectors = Object.keys(rules)
-      .filter(key => key.startsWith(pagePrefix()) && rules[key])
+      .filter(key => key.startsWith(pagePrefix()) && rules[key] && key !== previewing)
       .map(key => key.slice(pagePrefix().length))
       .filter(selector => selectorPattern.test(selector));
     sheet.replaceSync(selectors.map(selector =>
@@ -59,6 +60,56 @@
     if (event.key === 'Escape') stop();
   }
 
+  async function requestPreview(element) {
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    if (!element.isConnected || !element.checkVisibility({ visibilityProperty: true })) return null;
+    const rect = element.getBoundingClientRect();
+    const clamp = value => Math.max(0, Math.min(1, value));
+    return chrome.runtime.sendMessage({
+      type: 'capture-rule-preview',
+      bounds: [clamp(rect.left / innerWidth), clamp(rect.top / innerHeight),
+        clamp(rect.right / innerWidth), clamp(rect.bottom / innerHeight)]
+    }).catch(() => null);
+  }
+
+  async function capturePreview(element) {
+    let timeout;
+    try {
+      return await Promise.race([
+        requestPreview(element),
+        new Promise(resolve => { timeout = setTimeout(() => resolve(null), 1200); })
+      ]);
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  async function previewSavedRule(selector) {
+    const key = pagePrefix() + selector;
+    if (previewing || !selectorPattern.test(selector) || !rules[key]) return { ok: false };
+    const element = document.querySelector(selector);
+    if (!element) return { ok: false };
+
+    previewing = key;
+    render();
+    let preview;
+    try {
+      element.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+      preview = await capturePreview(element);
+    } finally {
+      previewing = null;
+      render();
+    }
+    const current = rules[key];
+    if (!preview || !current || key !== pagePrefix() + selector) return { ok: false };
+    await chrome.storage.local.set({ [key]: { savedAt: savedAt(current), preview } });
+    return { ok: true, preview };
+  }
+
+  function savedAt(rule) {
+    return rule.savedAt ?? rule;
+  }
+
   async function pick(event) {
     const element = target(event);
     if (!element || !event.isTrusted) return;
@@ -70,9 +121,17 @@
     if (!selectorPattern.test(selector) || selector.length > 1024) return;
     const path = location.pathname;
     const key = pagePrefix() + selector;
+    const timestamp = Date.now();
+    const preview = await capturePreview(element).catch(() => null);
+    if (key !== pagePrefix() + selector) return;
     try {
-      await chrome.storage.local.set({ [key]: Date.now() });
-      rules[key] = Date.now();
+      let rule = preview ? { savedAt: timestamp, preview } : timestamp;
+      await chrome.storage.local.set({ [key]: rule }).catch(error => {
+        if (!preview) throw error;
+        rule = timestamp;
+        return chrome.storage.local.set({ [key]: rule });
+      });
+      rules[key] = rule;
       render();
     } catch {
       window.alert('Не удалось сохранить правило в браузере.');
@@ -105,8 +164,14 @@
       respond({ ok: true });
     } else if (message.type === 'list-picked-blocks') {
       const prefixForPage = pagePrefix();
-      respond(Object.keys(rules).filter(key => key.startsWith(prefixForPage))
-        .map(key => key.slice(prefixForPage.length)).filter(selector => selectorPattern.test(selector)));
+      const selectors = Object.keys(rules).filter(key => key.startsWith(prefixForPage))
+        .map(key => key.slice(prefixForPage.length)).filter(selector => selectorPattern.test(selector));
+      respond(message.includePreviews ? selectors.map(selector => ({
+        selector, preview: rules[prefixForPage + selector].preview ?? null
+      })) : selectors);
+    } else if (message.type === 'create-rule-preview') {
+      previewSavedRule(message.selector).then(respond, () => respond({ ok: false }));
+      return true;
     } else if (message.type === 'remove-picked-block') {
       const key = pagePrefix() + message.selector;
       if (!rules[key]) {
@@ -117,7 +182,7 @@
       return true;
     } else if (message.type === 'undo-picked-block') {
       const last = Object.keys(rules).filter(key => key.startsWith(pagePrefix()))
-        .sort((a, b) => rules[b] - rules[a])[0];
+        .sort((a, b) => savedAt(rules[b]) - savedAt(rules[a]))[0];
       if (!last) {
         respond({ ok: false });
         return;

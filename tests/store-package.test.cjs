@@ -32,10 +32,14 @@ test('store ZIP loads and includes HTTPS rule sync and lets users decline sharin
     }));
     await page.goto('https://ya.ru/');
     await page.waitForSelector('html[data-ymab-mode=on]');
-    const reply = await worker.evaluate(async () => {
+    const screenshot = 'data:image/png;base64,' + (await page.screenshot()).toString('base64');
+    // Simulate the toolbar click's activeTab grant while exercising the real crop code.
+    const reply = await worker.evaluate(async screenshot => {
+      chrome.tabs.captureVisibleTab = async () => screenshot;
+
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
       return chrome.tabs.sendMessage(tab.id, { type: 'start-block-picker' });
-    });
+    }, screenshot);
     assert.deepEqual(reply, { ok: true });
     const dialogs = [];
     page.on('dialog', async dialog => {
@@ -47,9 +51,76 @@ test('store ZIP loads and includes HTTPS rule sync and lets users decline sharin
     await block.waitFor({ state: 'hidden' });
     assert.equal(dialogs.length, 1);
     assert.match(dialogs[0], /blockads\.2x2\.ceo/);
+    const pageTabId = await worker.evaluate(async () => {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      return tab.id;
+    });
+    const previewKey = await worker.evaluate(async tabId => {
+      chrome.tabs.query = async () => [await chrome.tabs.get(tabId)];
+      const storage = await chrome.storage.local.get(null);
+      const key = Object.keys(storage).find(key => key.startsWith('picked-block:'));
+      if (!storage[key]?.preview?.startsWith('data:image/webp;base64,')) {
+        throw new Error('The picker did not save a cropped preview');
+      }
+      await chrome.storage.local.set({ [key]: storage[key].savedAt });
+      return key;
+    }, pageTabId);
     const popup = await browser.newPage();
+    // An extension page opened as a test tab is itself active, unlike an action popup.
+    await popup.addInitScript(tabId => {
+      chrome.tabs.query = async () => [await chrome.tabs.get(tabId)];
+    }, pageTabId);
+    await popup.emulateMedia({ colorScheme: 'dark' });
     await popup.goto(new URL('/src/popup/popup.html', worker.url()).href);
+    assert.equal(await popup.evaluate(() => getComputedStyle(document.documentElement).colorScheme), 'light');
+    assert.equal(await popup.locator('body').evaluate(body => getComputedStyle(body).backgroundColor), 'rgb(255, 255, 255)');
+    const protectionTab = popup.getByRole('tab', { name: 'Блокировка' });
+    const rulesTab = popup.getByRole('tab', { name: 'Правила' });
+    assert.equal(await protectionTab.getAttribute('aria-selected'), 'true');
+    assert.equal(await popup.locator('#pick-block').isVisible(), true);
+    assert.equal(await popup.locator('#undo-block').isVisible(), true);
+    assert.equal(await popup.locator('#debug').isVisible(), true);
+    assert.equal(await popup.locator('#sync-rules').isVisible(), false);
+    const pick = popup.locator('#pick-block');
+    await pick.hover();
+    assert.equal(await pick.evaluate(button => getComputedStyle(button).backgroundColor), 'rgb(14, 80, 60)');
+    const enabled = popup.locator('#enabled');
+    assert.equal(await enabled.isChecked(), true);
+    assert.match(await popup.locator('#enabled + .switch-track').evaluate(track =>
+      getComputedStyle(track).justifyContent), /^(flex|flow)-end$/);
+    assert.equal(await popup.locator('#enabled + .switch-track').evaluate(track =>
+      getComputedStyle(track, '::after').boxSizing), 'border-box');
+    await protectionTab.focus();
+    await popup.keyboard.press('ArrowRight');
+    assert.equal(await rulesTab.getAttribute('aria-selected'), 'true');
+    assert.equal(await rulesTab.evaluate(tab => document.activeElement === tab), true);
+    assert.equal(await popup.locator('#pick-block').isVisible(), false);
     assert.equal(await popup.locator('#sync-rules').isVisible(), true);
+    assert.equal(await popup.locator('#enabled').isVisible(), false);
+    const row = popup.locator('#saved-blocks li');
+    const summary = row.locator('summary');
+    await summary.waitFor();
+    assert.match(await summary.textContent(), /Блок 1/);
+    const selector = row.locator('code');
+    assert.equal(await row.locator('details').evaluate(details => details.open), false);
+    await summary.press('Enter');
+    assert.match(await selector.textContent(), /main.*div/);
+    assert.equal(await row.locator('details').evaluate(details => details.open), true);
+    await row.getByRole('button', { name: 'Создать превью' }).click();
+    const image = row.getByRole('img', { name: 'Превью заблокированного блока' });
+    await image.waitFor();
+    await image.evaluate(image => image.decode());
+    assert.ok(await image.evaluate(image => image.naturalWidth <= 240 && image.naturalHeight <= 140));
+    await block.waitFor({ state: 'hidden' });
+    await row.getByRole('button', { name: /Удалить правило/ }).click();
+    await block.waitFor({ state: 'visible' });
+    await row.waitFor({ state: 'detached' });
+    await popup.getByText('На этой странице пока нет сохранённых блоков.').waitFor();
+    await popup.getByText('Правило удалено.', { exact: true }).waitFor();
+    assert.deepEqual(await worker.evaluate(key => chrome.storage.local.get(key), previewKey), {});
+    await protectionTab.click();
+    assert.equal(await popup.locator('#enabled').isVisible(), true);
+    assert.equal(await popup.locator('#sync-rules').isVisible(), false);
   } finally {
     await browser.close();
   }

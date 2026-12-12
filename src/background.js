@@ -1,4 +1,4 @@
-importScripts('rule-sync.js');
+importScripts('rule-sync.js', 'preview-capture.js');
 
 let jobs = Promise.resolve();
 
