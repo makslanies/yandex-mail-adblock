@@ -22,7 +22,7 @@
 
 ## Установка
 
-[Установить из Chrome Web Store](https://chromewebstore.google.com/detail/cdcpmpkncadmfbpndnpndkljhdoefmmm)
+[Установить из Chrome Web Store](https://chromewebstore.google.com/detail/cdcpmpkncadmfbpndnpndkljhdoefmmm?utm_source=item-share-cb)
 
 ### Установка из исходников
 
