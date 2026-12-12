@@ -3,7 +3,7 @@ const { once } = require('node:events');
 
 async function startServer() {
   const requests = [];
-  const state = { version: "empty", rules: [], unavailable: false };
+  const state = { version: "empty", rules: [], unavailable: false, submissionStatus: 201 };
   const server = createServer(async (request, response) => {
     if (request.method === 'GET') {
       response.writeHead(state.unavailable ? 503 : 200, { 'Content-Type': 'application/json' });
@@ -14,7 +14,7 @@ async function startServer() {
     let body = '';
     for await (const chunk of request) body += chunk;
     requests.push({ method: request.method, path: request.url, body });
-    response.writeHead(201, { 'Content-Type': 'application/json' });
+    response.writeHead(state.submissionStatus, { 'Content-Type': 'application/json' });
     response.end('{"ok":true}');
   });
   server.listen(0, '127.0.0.1');

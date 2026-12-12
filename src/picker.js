@@ -138,14 +138,24 @@
       return;
     }
 
-    if (!window.confirm(`Блок скрыт. Отправить домен ${location.hostname}, путь ${path} и CSS-селектор на blockads.2x2.ceo?\n\n${selector}`)) return;
+    if (path === location.pathname) await shareRule(selector);
+  }
 
-    try {
-      const result = await chrome.runtime.sendMessage({ type: 'submit-picked-rule', path, selector });
-      if (!result?.ok) throw new Error('Rule submission failed');
+  async function shareRule(selector) {
+    const path = location.pathname;
+    if (!selectorPattern.test(selector) || !rules[pagePrefix() + selector]) return;
+    if (!window.confirm(`Отправить правило на blockads.2x2.ceo? Будут отправлены домен ${location.hostname}, путь ${path} и CSS-селектор.\n\n${selector}`)) return;
+
+    const result = await chrome.runtime.sendMessage({ type: 'submit-picked-rule', path, selector })
+      .catch(() => null);
+    if (result?.ok) {
       window.alert('Правило отправлено на проверку.');
-    } catch {
-      window.alert('Правило сохранено в браузере. Сервер не принял отправку.');
+    } else if (result?.status) {
+      window.alert(`Правило сохранено в браузере. Сервер вернул HTTP ${result.status}. Можно повторить отправку во вкладке «Правила».`);
+    } else if (result?.invalid) {
+      window.alert('Правило сохранено в браузере. Этот путь или селектор не подходит для отправки в общий список.');
+    } else {
+      window.alert('Правило сохранено в браузере. Связаться с сервером не удалось. Можно повторить отправку во вкладке «Правила».');
     }
   }
 
@@ -169,6 +179,14 @@
       respond(message.includePreviews ? selectors.map(selector => ({
         selector, preview: rules[prefixForPage + selector].preview ?? null
       })) : selectors);
+    } else if (message.type === 'share-picked-block') {
+      if (!rules[pagePrefix() + message.selector]) {
+        respond({ ok: false });
+        return;
+      }
+      respond({ ok: true });
+      // Give the popup time to close so the confirmation belongs to the page.
+      setTimeout(() => void shareRule(message.selector), 150);
     } else if (message.type === 'create-rule-preview') {
       previewSavedRule(message.selector).then(respond, () => respond({ ok: false }));
       return true;

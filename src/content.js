@@ -21,11 +21,19 @@
   // Диск: верхняя обёртка Директа в списке файлов. Скрываем обёртку
   // вместе с отведённым ей местом. Внутренние классы креатива меняются.
   const diskBanner = '#app .top-direct-line';
-  // Нижний блок Директа встречается у части аккаунтов. Опознаём по
-  // внешнему контейнеру и iframe, который загружает объявление.
-  const diskBottomAd = '#app .root__bottom-ad[data-testid="direct"]:has(> iframe[data-testid="direct-iframe"])';
+  // При переходе между папками Диск пересоздаёт обёртки. ID верхнего
+  // слота и сочетание test ID контейнера с iframe Директа сохраняются.
+  const diskDirect = '[data-testid="direct"]:has(iframe:is([data-testid="direct-iframe"], [src^="/direct.html?"]))';
+  // Журнал, Корзина и Управление памятью: колонка целиком рекламная,
+  // если её единственная панель содержит только кнопку и слот РСЯ.
+  const diskRight = '#app [class*="right-column-module__rightColumn--"]';
+  const diskAdPanel = '[class*="right-ad-column-module__content--"]';
+  const diskAdButton = '[data-testid="right-ad-column-remove-ads"]';
   const diskPlacements = [
-    `${diskBanner}:has(> #top-direct-line:only-child)`, `${diskBanner} > #top-direct-line`, diskBottomAd
+    `${diskBanner}:has(> #top-direct-line:only-child)`, '#app #top-direct-line',
+    `#app ${diskDirect}`, '#app iframe[data-testid="direct-iframe"][src^="/direct.html?"]',
+    `${diskRight}:has(> ${diskAdPanel}:only-child > ${diskAdButton}:first-child + #right-ad-column:last-child)`,
+    `${diskRight} > ${diskAdPanel} > :is(#right-ad-column, ${diskAdButton})`
   ].join(', ');
   // Формы: верхняя плашка РСЯ и рекламная колонка админки. Убираем
   // зарезервированную правую область только если она содержит одну колонку.

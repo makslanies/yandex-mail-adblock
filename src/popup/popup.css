@@ -205,6 +205,6 @@ p { margin: 0; overflow-wrap: anywhere; }
 }
 .remove-rule { width: auto; min-height: 32px; padding: 5px 7px; font-size: 12px; }
 
-.rule-preview, .create-preview { grid-column: 1 / -1; }
+.rule-preview, .create-preview, .share-rule { grid-column: 1 / -1; }
 .rule-preview { display: block; max-width: 100%; max-height: 140px; border-radius: 5px; }
-.create-preview { min-height: 30px; padding: 4px 8px; font-size: 12px; }
+.create-preview, .share-rule { min-height: 30px; padding: 4px 8px; font-size: 12px; }

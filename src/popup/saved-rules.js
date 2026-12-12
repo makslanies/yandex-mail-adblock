@@ -16,6 +16,18 @@ function createRuleRow(selector) {
   const row = savedBlockRow.content.firstElementChild.cloneNode(true);
   const remove = row.querySelector('.remove-rule');
   row.querySelector('code').textContent = selector;
+  const share = row.querySelector('.share-rule');
+  share.addEventListener('click', async () => {
+    share.disabled = true;
+    const result = await activePageMessage({ type: 'share-picked-block', selector }).catch(() => null);
+    if (result?.ok) {
+      window.close();
+      return;
+    }
+    share.disabled = false;
+    rulesStatus.textContent = 'Не удалось открыть подтверждение. Проверьте, что вкладка с правилом открыта.';
+    rulesStatus.hidden = false;
+  });
   const create = row.querySelector('.create-preview');
   create.addEventListener('click', async () => {
     create.disabled = true;

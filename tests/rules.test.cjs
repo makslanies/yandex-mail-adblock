@@ -84,6 +84,20 @@ test('picker hides, persists and undoes blocks, sending only confirmed rules', {
     assert.equal(await blocks.first().isVisible(), false);
     const saved = await command('list-picked-blocks');
     assert.equal(saved.length, 1);
+    for (const [status, notice] of [[503, /HTTP 503/], [201, /отправлено на проверку/]]) {
+      server.state.submissionStatus = status;
+      const confirmation = page.waitForEvent('dialog');
+      assert.deepEqual(await command({ type: 'share-picked-block', selector: saved[0] }), { ok: true });
+      const prompt = await confirmation;
+      assert.equal(prompt.type(), 'confirm');
+      const feedback = page.waitForEvent('dialog');
+      await prompt.accept();
+      const alert = await feedback;
+      assert.match(alert.message(), notice);
+      await alert.dismiss();
+      assert.equal(await blocks.first().isVisible(), false);
+    }
+    assert.equal(server.requests.length, 3);
     assert.deepEqual(await command({ type: 'remove-picked-block', selector: saved[0] }), { ok: true });
     await blocks.first().waitFor({ state: 'visible' });
   } finally {

@@ -51,8 +51,10 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
 
   const url = new URL(sender.url);
   const rule = { host: url.hostname, path: message.path, selector: message.selector };
-  if (!validRule(rule) || rule.path !== url.pathname) {
-    respond({ ok: false });
+  // The trusted content script reads the current SPA path. MessageSender.url
+  // can refer to the document URL from before an in-page navigation.
+  if (!validRule(rule)) {
+    respond({ ok: false, invalid: true });
     return;
   }
   fetch(rulesEndpoint, {
@@ -60,6 +62,6 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(rule),
     signal: AbortSignal.timeout(5000)
-  }).then(response => respond({ ok: response.ok }), () => respond({ ok: false }));
+  }).then(response => respond({ ok: response.ok, status: response.status }), () => respond({ ok: false }));
   return true;
 });

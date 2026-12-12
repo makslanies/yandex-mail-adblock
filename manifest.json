@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Яндекс без рекламы",
   "description": "Скрывает рекламу в Яндекс Почте, Диске, Формах, Погоде и на ya.ru.",
-  "version": "0.6",
+  "version": "0.7",
   "minimum_chrome_version": "106",
   "permissions": ["storage", "activeTab", "alarms"],
   "host_permissions": ["https://blockads.2x2.ceo/*"],

@@ -44,8 +44,11 @@
 :root:not([data-ymab-mode="off"], [data-ymab-mode="debug"])
   #app :is(
     .top-direct-line:has(> #top-direct-line:only-child),
-    .top-direct-line > #top-direct-line,
-    .root__bottom-ad[data-testid="direct"]:has(> iframe[data-testid="direct-iframe"])
+    #top-direct-line,
+    [data-testid="direct"]:has(iframe:is([data-testid="direct-iframe"], [src^="/direct.html?"])),
+    iframe[data-testid="direct-iframe"][src^="/direct.html?"],
+    [class*="right-column-module__rightColumn--"]:has(> [class*="right-ad-column-module__content--"]:only-child > [data-testid="right-ad-column-remove-ads"]:first-child + #right-ad-column:last-child),
+    [class*="right-column-module__rightColumn--"] > [class*="right-ad-column-module__content--"] > :is(#right-ad-column, [data-testid="right-ad-column-remove-ads"])
   ),
 :root[data-ymab-mode="on"]
   body > main.body__wrapper > div.body__content.body__content_feed_yes,
