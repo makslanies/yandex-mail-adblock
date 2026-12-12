@@ -16,8 +16,9 @@
 
 ## Скриншоты
 
-<img src="media/extension-screenshot.png" alt="Вкладка «Блокировка» с быстрыми действиями и счётчиками" width="360">
-<img src="media/extension-rules-screenshot.png" alt="Вкладка «Правила» с превью заблокированного блока" width="360">
+| Блокировка | Правила |
+| :---: | :---: |
+| <img src="media/extension-screenshot.png" alt="Вкладка «Блокировка» с быстрыми действиями и счётчиками" width="360"> | <img src="media/extension-rules-screenshot.png" alt="Вкладка «Правила» с превью заблокированного блока" width="360"> |
 
 ## Установка из исходников
 
