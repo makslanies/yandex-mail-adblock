@@ -20,7 +20,11 @@
 | :---: | :---: |
 | <img src="media/extension-screenshot.png" alt="Вкладка «Блокировка» с быстрыми действиями и счётчиками" width="360"> | <img src="media/extension-rules-screenshot.png" alt="Вкладка «Правила» с превью заблокированного блока" width="360"> |
 
-## Установка из исходников
+## Установка
+
+[Установить из Chrome Web Store](https://chromewebstore.google.com/detail/cdcpmpkncadmfbpndnpndkljhdoefmmm)
+
+### Установка из исходников
 
 1. Откройте `chrome://extensions` и включите **Режим разработчика**.
 2. Нажмите **Загрузить распакованное расширение** и выберите папку с `manifest.json`.
