@@ -14,9 +14,10 @@
 
 [Страница проекта](https://2x2.ceo/ru/yandex-adblock/) · [Статья на русском](https://2x2.ceo/ru/posts/yandex-adblock/) · [Article in English](https://2x2.ceo/posts/yandex-adblock/) · [Политика конфиденциальности](https://2x2.ceo/ru/yandex-adblock/privacy/)
 
-## Скриншот
+## Скриншоты
 
-<img src="media/extension-screenshot.png" alt="Меню расширения «Яндекс без рекламы»" width="360">
+<img src="media/extension-screenshot.png" alt="Вкладка «Блокировка» с быстрыми действиями и счётчиками" width="360">
+<img src="media/extension-rules-screenshot.png" alt="Вкладка «Правила» с превью заблокированного блока" width="360">
 
 ## Установка из исходников
 
