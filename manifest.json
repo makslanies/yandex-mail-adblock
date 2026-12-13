@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Яндекс без рекламы",
-  "description": "Скрывает рекламу в Яндекс Почте, Диске, Формах, Погоде, Переводчике и на ya.ru.",
+  "description": "Скрывает рекламные блоки на страницах Яндекса и показывает, сколько рекламы убрано.",
   "version": "0.9",
   "minimum_chrome_version": "106",
   "permissions": ["storage", "activeTab", "alarms"],
