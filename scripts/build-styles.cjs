@@ -42,6 +42,11 @@ ${early}
   :is(
 ${list(S.weatherPlacements)}
   ),
+/* Переводчик. */
+${early}
+  :is(
+${list(S.translatePlacements)}
+  ),
 :root[data-ymab-mode="on"] [data-ymab-ad] {
   display: none !important;
 }

@@ -8,11 +8,12 @@
   const { carousel, zones, slots, cards, labels, adText, protectedUI } = S;
   const diskPlacements = service === 'disk' ? S.diskPlacements.join(', ') : '';
   const knownPlacements = (isMail ? S.mailPlacements : service === 'forms' ? S.formsPlacements : []).join(', ');
-  // ya.ru и Погода проверяются только по собственным размещениям. Почта,
+  // ya.ru, Погода и Переводчик проверяются только по собственным размещениям. Почта,
   // Диск и Формы получают только свои селекторы плюс общие слоты и карточки:
   // чужие тяжёлые :has() не проверяются на каждом изменении DOM.
   const servicePlacements = isYaRu ? S.homePlacements.join(', ') :
-    service === 'weather' ? S.weatherPlacements.join(', ') : '';
+    service === 'weather' ? S.weatherPlacements.join(', ') :
+    service === 'translate' ? S.translatePlacements.join(', ') : '';
   const candidates = servicePlacements ||
     [isMail && carousel, knownPlacements, diskPlacements, slots, cards].filter(Boolean).join(', ');
   const marked = new Set();

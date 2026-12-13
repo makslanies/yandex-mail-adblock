@@ -154,7 +154,7 @@ test('Mail rules never hide letters, folders or the editor', { timeout: 30000 },
   assert.equal(await page.getByText('Letter about ads').isVisible(), true);
 });
 
-test('ya.ru, Weather and Forms hide their placements', { timeout: 30000 }, async t => {
+test('ya.ru, Weather, Translate and Forms hide their placements', { timeout: 30000 }, async t => {
   const { browser, page, settings } = await launch(t);
   await browser.route('https://ya.ru/**', route => route.fulfill({ contentType: 'text/html; charset=utf-8', body: `
     <main class="body__wrapper"><div class="body__content">
@@ -186,10 +186,58 @@ test('ya.ru, Weather and Forms hide their placements', { timeout: 30000 }, async
   await page.getByText('Home banner').waitFor();
   await settings({ yaRuEnabled: true });
 
+  // Просмотрщик Картинок: реклама справа и под картинкой.
+  await browser.route('https://ya.ru/images/**', route => route.fulfill({ contentType: 'text/html; charset=utf-8', body: `
+    <div class="Modal Modal_visible"><div role="dialog">
+      <div class="GridJustifier-Card"><div>
+        <img alt="Картинка" width="100" height="100">
+        <div class="ImagesViewerGrid-SidebarAd"><div class="DirectInline DirectInline_filled">
+          <div class="DirectInlineContainer" id="viewer-grid-sidebar">Sidebar ad</div></div></div>
+        <div class="ImagesViewerGrid-UnderImageAd"><div class="DirectInline DirectInline_filled">
+          <div id="viewer-grid-under-image">Under image ad</div></div></div>
+        <div class="ImagesViewerGrid-Sidebar">Похожие картинки</div>
+      </div></div>
+    </div></div>` }));
+  await page.goto('https://ya.ru/images/search?text=cat');
+  await page.waitForSelector('html[data-ymab-mode=on]');
+  await page.getByText('Sidebar ad').waitFor({ state: 'hidden' });
+  await page.getByText('Under image ad').waitFor({ state: 'hidden' });
+  assert.equal(await page.getByText('Похожие картинки').isVisible(), true);
+  assert.equal(await page.getByRole('img', { name: 'Картинка' }).isVisible(), true);
+
+  // Просмотрщик Видео: реклама под плеером.
+  await browser.route('https://ya.ru/video/**', route => route.fulfill({ contentType: 'text/html; charset=utf-8', body: `
+    <div class="UniApp"><div class="Modal Modal_visible"><div role="dialog">
+      <div class="VideoViewer-Layout"><div class="VideoViewer-Block VideoViewer-LayoutMain">
+        <div class="VideoViewer-Player">Плеер</div>
+        <div class="VideoViewer-Direct VideoViewer-Direct_placement_under-player">
+          <div id="video-viewer-under-player"><div class="csr-uniq3">Under player ad</div></div></div>
+        <div class="VideoViewer-Title">Название видео</div>
+      </div></div>
+    </div></div></div>` }));
+  await page.goto('https://ya.ru/video/preview/1');
+  await page.waitForSelector('html[data-ymab-mode=on]');
+  await page.locator('.VideoViewer-Direct').waitFor({ state: 'hidden' });
+  assert.equal(await page.getByText('Плеер').isVisible(), true);
+  assert.equal(await page.getByText('Название видео').isVisible(), true);
+
   await page.goto('https://yandex.ru/pogoda/moscow');
   await page.waitForSelector('html[data-ymab-mode=on]');
   await page.locator('li[class^="AppForecastMoney"]').waitFor({ state: 'hidden' });
   assert.equal(await page.getByText('Завтра +3').isVisible(), true);
+
+  await browser.route('https://translate.yandex.ru/**', route => route.fulfill({ contentType: 'text/html; charset=utf-8', body: `
+    <div class="page page_vertical-menu">
+      <main><textarea aria-label="Текст для перевода"></textarea></main>
+      <div class="side-block"><div id="sidebar-direct"><div><div>
+        <div id="yandex_rtb_R-I-2147964-21">Translate ad</div>
+        <button aria-label="Скрыть рекламу">×</button>
+      </div></div></div></div>
+    </div>` }));
+  await page.goto('https://translate.yandex.ru/');
+  await page.waitForSelector('html[data-ymab-mode=on]');
+  await page.locator('.side-block').waitFor({ state: 'hidden' });
+  assert.equal(await page.getByRole('textbox', { name: 'Текст для перевода' }).isVisible(), true);
 
   await page.goto('https://forms.yandex.ru/admin/');
   await page.waitForSelector('html[data-ymab-mode=on]');

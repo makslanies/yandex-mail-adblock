@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Яндекс без рекламы",
-  "description": "Скрывает рекламу в Яндекс Почте, Диске, Формах, Погоде и на ya.ru.",
-  "version": "0.8",
+  "description": "Скрывает рекламу в Яндекс Почте, Диске, Формах, Погоде, Переводчике и на ya.ru.",
+  "version": "0.9",
   "minimum_chrome_version": "106",
   "permissions": ["storage", "activeTab", "alarms"],
   "host_permissions": ["https://blockads.2x2.ceo/*"],
@@ -18,7 +18,8 @@
         "https://disk.yandex.ru/*",
         "https://forms.yandex.ru/admin*",
         "https://ya.ru/*",
-        "https://yandex.ru/pogoda*"
+        "https://yandex.ru/pogoda*",
+        "https://translate.yandex.ru/*"
       ],
       "css": ["src/styles.css"],
       "js": ["src/selectors.js", "src/content.js", "src/picker.js", "src/published-rules.js"],

@@ -50,7 +50,15 @@
   const homePlacements = [
     `${homeContent}.body__content_feed_yes`,
     `${homeContent} > .main-home-banner__wrapper:has(.direct-close-block)`,
-    `${homeContent} > .search-prompts-root:has(> .search-prompts .search-prompts__item)`
+    `${homeContent} > .search-prompts-root:has(> .search-prompts .search-prompts__item)`,
+    // Картинки (ya.ru/images): слоты Директа в просмотрщике, справа от
+    // картинки и под ней. Обёртку скрываем целиком, чтобы освободить место,
+    // но только если внутри действительно блок DirectInline.
+    '.ImagesViewerGrid-SidebarAd:has(> .DirectInline)',
+    '.ImagesViewerGrid-UnderImageAd:has(> .DirectInline)',
+    // Видео (ya.ru/video): обёртка Директа в просмотрщике, например под
+    // плеером. Слот внутри получает id вида video-viewer-<место>.
+    '.VideoViewer-Direct:has(> [id^="video-viewer-"])'
   ];
 
   // Погода: верхнее размещение, вставки в прогноз, правый сайдбар,
@@ -62,6 +70,13 @@
     'div[class*="AppMoneySidebar_wrap__"]:has(> div[class*="AppMoneySidebar_container__"]:only-child)',
     'section#footer_ecom_adv:has(> article[class*="AppMoney_wrap__"]:only-child)',
     'article[class*="AppMoney_wrap__"]:has(> :is([id^="money-"], [id^="adv_R-"], [id^="yandex_rtb_"], #smartBanner))'
+  ];
+
+  // Переводчик: правая колонка с Директом. Колонку скрываем целиком, только
+  // если в ней один слот #sidebar-direct; иначе скрываем только слот РСЯ.
+  const translatePlacements = [
+    'body > .page > .side-block:has(> #sidebar-direct:only-child)',
+    '#sidebar-direct:has([id^="yandex_rtb_"])'
   ];
 
   // Шапка списка, верхние уровни списка и боковые колонки: узкие зоны
@@ -118,6 +133,7 @@
     if (hostname === 'forms.yandex.ru') return 'forms';
     if (hostname === 'ya.ru') return 'home';
     if (hostname === 'yandex.ru' && /^\/pogoda(?:\/|$)/.test(pathname)) return 'weather';
+    if (hostname === 'translate.yandex.ru') return 'translate';
     return '';
   }
 
@@ -129,7 +145,7 @@
   }
 
   const selectors = Object.freeze({
-    carousel, mailPlacements, formsPlacements, diskPlacements, homePlacements, weatherPlacements,
+    carousel, mailPlacements, formsPlacements, diskPlacements, homePlacements, weatherPlacements, translatePlacements,
     zones, slots, cards, labels, adText,
     protectedUI: protectedUI.join(', '), protectedList: protectedUI,
     ruleProtectedUI: ruleProtectedUI.join(', '),

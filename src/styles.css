@@ -98,7 +98,10 @@
   :is(
     body > main.body__wrapper > div.body__content.body__content_feed_yes,
     body > main.body__wrapper > div.body__content > .main-home-banner__wrapper:has(.direct-close-block),
-    body > main.body__wrapper > div.body__content > .search-prompts-root:has(> .search-prompts .search-prompts__item)
+    body > main.body__wrapper > div.body__content > .search-prompts-root:has(> .search-prompts .search-prompts__item),
+    .ImagesViewerGrid-SidebarAd:has(> .DirectInline),
+    .ImagesViewerGrid-UnderImageAd:has(> .DirectInline),
+    .VideoViewer-Direct:has(> [id^="video-viewer-"])
   ),
 /* Погода. */
 :root:not([data-ymab-mode="off"], [data-ymab-mode="debug"])
@@ -109,6 +112,12 @@
     div[class*="AppMoneySidebar_wrap__"]:has(> div[class*="AppMoneySidebar_container__"]:only-child),
     section#footer_ecom_adv:has(> article[class*="AppMoney_wrap__"]:only-child),
     article[class*="AppMoney_wrap__"]:has(> :is([id^="money-"], [id^="adv_R-"], [id^="yandex_rtb_"], #smartBanner))
+  ),
+/* Переводчик. */
+:root:not([data-ymab-mode="off"], [data-ymab-mode="debug"])
+  :is(
+    body > .page > .side-block:has(> #sidebar-direct:only-child),
+    #sidebar-direct:has([id^="yandex_rtb_"])
   ),
 :root[data-ymab-mode="on"] [data-ymab-ad] {
   display: none !important;
