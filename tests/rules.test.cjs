@@ -5,6 +5,7 @@ const { join, resolve } = require('node:path');
 const { test } = require('node:test');
 const { chromium } = require('playwright');
 const { startServer } = require('./local-server.cjs');
+const { answerDialog } = require('./dialog.cjs');
 
 const root = resolve(__dirname, '..');
 const rule = { host: 'ya.ru', path: '/', selector: 'body > main:nth-of-type(1) > div:nth-of-type(2)' };
@@ -62,12 +63,9 @@ test('picker hides, persists and undoes blocks, sending only confirmed rules', {
       const block = blocks.nth(index);
       await block.hover();
       assert.equal(await block.getAttribute('data-ymab-pick-hover'), '');
-      const dialog = page.waitForEvent('dialog');
-      const click = block.click();
-      const prompt = await dialog;
-      assert.equal(prompt.type(), 'confirm');
-      await (confirmed ? prompt.accept() : prompt.dismiss());
-      await click;
+      await block.click();
+      assert.match(await answerDialog(page, confirmed ? 'Отправить' : 'Отмена', 'blockads.2x2.ceo'), /blockads\.2x2\.ceo/);
+      if (confirmed) await answerDialog(page, 'Понятно', 'отправлено на проверку');
       await block.waitFor({ state: 'hidden' });
       if (!confirmed) assert.deepEqual(server.requests, []);
     }
@@ -86,15 +84,9 @@ test('picker hides, persists and undoes blocks, sending only confirmed rules', {
     assert.equal(saved.length, 1);
     for (const [status, notice] of [[503, /HTTP 503/], [201, /отправлено на проверку/]]) {
       server.state.submissionStatus = status;
-      const confirmation = page.waitForEvent('dialog');
       assert.deepEqual(await command({ type: 'share-picked-block', selector: saved[0] }), { ok: true });
-      const prompt = await confirmation;
-      assert.equal(prompt.type(), 'confirm');
-      const feedback = page.waitForEvent('dialog');
-      await prompt.accept();
-      const alert = await feedback;
-      assert.match(alert.message(), notice);
-      await alert.dismiss();
+      await answerDialog(page, 'Отправить', 'blockads.2x2.ceo');
+      assert.match(await answerDialog(page, 'Понятно', notice), notice);
       assert.equal(await blocks.first().isVisible(), false);
     }
     assert.equal(server.requests.length, 3);
@@ -123,6 +115,14 @@ test('picker hides, persists and undoes blocks, sending only confirmed rules', {
     server.state.rules = [rule];
     assert.deepEqual(await sync(), { ok: true });
     await block.waitFor({ state: 'hidden' });
+
+    // Слишком большой список отклоняется, остаётся прежняя версия.
+    server.state.version = 'oversized';
+    server.state.rules = Array(2001).fill(rule);
+    assert.deepEqual(await sync(), { ok: false });
+    assert.equal(await worker.evaluate(async () =>
+      (await chrome.storage.local.get('publishedRules')).publishedRules.version), 'approved');
+    server.state.rules = [rule];
 
     server.state.unavailable = true;
     assert.deepEqual(await sync(), { ok: false });

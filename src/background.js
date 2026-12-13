@@ -1,4 +1,8 @@
-importScripts('rule-sync.js', 'preview-capture.js');
+importScripts('selectors.js', 'rule-sync.js', 'preview-capture.js');
+
+// Сколько документов одной вкладки помнить для защиты от двойного счёта.
+// Старые записи нужны только при возврате назад из кэша страниц.
+const documentsPerTab = 20;
 
 let jobs = Promise.resolve();
 
@@ -32,7 +36,10 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (total > previous) {
       // Одно сохранение для накопленного итога и принятого значения
       // документа. Повтор отчёта после остановки воркера безопасен.
+      delete documents[sender.documentId];
       documents[sender.documentId] = total;
+      const ids = Object.keys(documents);
+      for (const id of ids.slice(0, Math.max(0, ids.length - documentsPerTab))) delete documents[id];
       counters.tabs[tabId] = documents;
       counters.lifetime += total - previous;
       await chrome.storage.local.set({ counters });

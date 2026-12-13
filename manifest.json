@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Яндекс без рекламы",
-  "description": "Скрывает рекламу в Яндекс Почте, Диске, Формах, Погоде и на ya.ru.",
-  "version": "0.7",
+  "description": "Скрывает рекламные блоки на страницах Яндекса и показывает, сколько рекламы убрано.",
+  "version": "0.9",
   "minimum_chrome_version": "106",
   "permissions": ["storage", "activeTab", "alarms"],
   "host_permissions": ["https://blockads.2x2.ceo/*"],
@@ -12,16 +12,17 @@
   "content_scripts": [
     {
       "matches": [
-        "*://mail.yandex.ru/*",
-        "*://mail.yandex.by/*",
-        "*://mail.yandex.kz/*",
+        "https://mail.yandex.ru/*",
+        "https://mail.yandex.by/*",
+        "https://mail.yandex.kz/*",
         "https://disk.yandex.ru/*",
         "https://forms.yandex.ru/admin*",
         "https://ya.ru/*",
-        "https://yandex.ru/pogoda*"
+        "https://yandex.ru/pogoda*",
+        "https://translate.yandex.ru/*"
       ],
       "css": ["src/styles.css"],
-      "js": ["src/content.js", "src/picker.js", "src/published-rules.js"],
+      "js": ["src/selectors.js", "src/content.js", "src/picker.js", "src/published-rules.js"],
       "run_at": "document_start"
     }
   ]

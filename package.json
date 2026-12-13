@@ -2,7 +2,8 @@
   "name": "yandex-mail-adblock",
   "private": true,
   "scripts": {
-    "test": "node --test tests/*.test.cjs"
+    "build:styles": "node scripts/build-styles.cjs",
+    "test": "node scripts/build-styles.cjs --check && node --test tests/*.test.cjs"
   },
   "devDependencies": {
     "playwright": "1.66.0"

@@ -1,5 +1,5 @@
 (() => {
-  const selectorPattern = /^body(?: > [a-z][a-z0-9-]*:nth-of-type\([1-9][0-9]*\))+$/;
+  const { ruleSelector: selectorPattern, ruleCSS, ruleProtectedUI } = globalThis.ymabSelectors;
   const prefix = 'picked-block:';
   const sheet = new CSSStyleSheet();
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
@@ -17,9 +17,57 @@
       .filter(key => key.startsWith(pagePrefix()) && rules[key] && key !== previewing)
       .map(key => key.slice(pagePrefix().length))
       .filter(selector => selectorPattern.test(selector));
-    sheet.replaceSync(selectors.map(selector =>
-      `html[data-ymab-mode="on"] > ${selector} { display: none !important; }`
-    ).join('\n'));
+    sheet.replaceSync(selectors.map(ruleCSS).join('\n'));
+  }
+
+  // Своё окно вместо window.confirm/alert: не блокирует поток страницы и
+  // не зависит от того, разрешает ли сайт системные диалоги. Shadow DOM
+  // изолирует оформление от стилей Яндекса.
+  function showDialog(message, { confirm = false } = {}) {
+    return new Promise(resolve => {
+      const host = document.createElement('div');
+      host.setAttribute('data-ymab-dialog', '');
+      const root = host.attachShadow({ mode: 'open' });
+      root.innerHTML = `
+        <style>
+          dialog { max-width: min(440px, calc(100vw - 48px)); padding: 20px; border: 0;
+            border-radius: 12px; box-shadow: 0 12px 40px rgb(0 0 0 / 25%); background: #fff;
+            color: #1f2328; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+          dialog::backdrop { background: rgb(0 0 0 / 35%); }
+          h2 { margin: 0 0 8px; font-size: 16px; }
+          p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+          .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+          button { min-height: 32px; padding: 0 14px; border: 1px solid #c9ced6; border-radius: 8px;
+            background: #fff; color: inherit; font: inherit; cursor: pointer; }
+          button.primary { border-color: #0e503c; background: #0e503c; color: #fff; }
+          button:focus-visible { outline: 2px solid #2f6feb; outline-offset: 2px; }
+        </style>
+        <dialog aria-labelledby="title" aria-describedby="message">
+          <h2 id="title">Яндекс без рекламы</h2>
+          <p id="message"></p>
+          <div class="actions">
+            ${confirm ? '<button type="button" value="cancel">Отмена</button>' : ''}
+            <button type="button" value="ok" class="primary">${confirm ? 'Отправить' : 'Понятно'}</button>
+          </div>
+        </dialog>`;
+      root.querySelector('#message').textContent = message;
+      const dialog = root.querySelector('dialog');
+      const finish = value => {
+        if (dialog.open) dialog.close();
+        host.remove();
+        resolve(value);
+      };
+      for (const button of root.querySelectorAll('button')) {
+        button.addEventListener('click', () => finish(button.value === 'ok'));
+      }
+      dialog.addEventListener('cancel', event => {
+        event.preventDefault();
+        finish(false);
+      });
+      document.documentElement.append(host);
+      dialog.showModal();
+      root.querySelector('button.primary').focus();
+    });
   }
 
   function buildSelector(element) {
@@ -117,6 +165,12 @@
     event.stopImmediatePropagation();
     stop();
 
+    // Письма, папки, редактор и панель действий скрывать нельзя: позиционный
+    // селектор в Почте действует на всех экранах с тем же путём.
+    if (element.closest(ruleProtectedUI) || element.querySelector(ruleProtectedUI)) {
+      await showDialog('Этот блок входит в рабочий интерфейс или содержит письма, папки либо редактор. Правило не сохранено.');
+      return;
+    }
     const selector = buildSelector(element);
     if (!selectorPattern.test(selector) || selector.length > 1024) return;
     const path = location.pathname;
@@ -134,7 +188,7 @@
       rules[key] = rule;
       render();
     } catch {
-      window.alert('Не удалось сохранить правило в браузере.');
+      await showDialog('Не удалось сохранить правило в браузере.');
       return;
     }
 
@@ -144,18 +198,18 @@
   async function shareRule(selector) {
     const path = location.pathname;
     if (!selectorPattern.test(selector) || !rules[pagePrefix() + selector]) return;
-    if (!window.confirm(`Отправить правило на blockads.2x2.ceo? Будут отправлены домен ${location.hostname}, путь ${path} и CSS-селектор.\n\n${selector}`)) return;
+    if (!await showDialog(`Отправить правило на blockads.2x2.ceo? Будут отправлены домен ${location.hostname}, путь ${path} и CSS-селектор.\n\n${selector}`, { confirm: true })) return;
 
     const result = await chrome.runtime.sendMessage({ type: 'submit-picked-rule', path, selector })
       .catch(() => null);
     if (result?.ok) {
-      window.alert('Правило отправлено на проверку.');
+      await showDialog('Правило отправлено на проверку.');
     } else if (result?.status) {
-      window.alert(`Правило сохранено в браузере. Сервер вернул HTTP ${result.status}. Можно повторить отправку во вкладке «Правила».`);
+      await showDialog(`Правило сохранено в браузере. Сервер вернул HTTP ${result.status}. Можно повторить отправку во вкладке «Правила».`);
     } else if (result?.invalid) {
-      window.alert('Правило сохранено в браузере. Этот путь или селектор не подходит для отправки в общий список.');
+      await showDialog('Правило сохранено в браузере. Этот путь или селектор не подходит для отправки в общий список.');
     } else {
-      window.alert('Правило сохранено в браузере. Связаться с сервером не удалось. Можно повторить отправку во вкладке «Правила».');
+      await showDialog('Правило сохранено в браузере. Связаться с сервером не удалось. Можно повторить отправку во вкладке «Правила».');
     }
   }
 

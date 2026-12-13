@@ -1,5 +1,8 @@
 const rulesEndpoint = 'https://blockads.2x2.ceo/rules';
-const ruleSelector = /^body(?: > [a-z][a-z0-9-]*:nth-of-type\([1-9][0-9]*\))+$/;
+const { ruleSelector } = globalThis.ymabSelectors;
+// Ограничения защищают storage.local (около 10 МБ на всё расширение).
+const maxPublishedRules = 2000;
+const maxVersionLength = 200;
 const rulePath = /^\/[^?#\x00-\x20]{0,511}$/;
 const ruleHosts = new Set([
   'mail.yandex.ru', 'mail.yandex.by', 'mail.yandex.kz',
@@ -20,9 +23,12 @@ function syncPublishedRules() {
       const response = await fetch(rulesEndpoint, { cache: 'no-store', signal: AbortSignal.timeout(5000) });
       if (!response.ok) return false;
       const snapshot = await response.json();
-      if (typeof snapshot.version !== 'string' || !Array.isArray(snapshot.rules) ||
+      if (typeof snapshot.version !== 'string' || snapshot.version.length > maxVersionLength ||
+          !Array.isArray(snapshot.rules) || snapshot.rules.length > maxPublishedRules ||
           !snapshot.rules.every(validRule)) return false;
-      await chrome.storage.local.set({ publishedRules: snapshot });
+      // Сохраняем только проверенные поля, без лишних данных сервера.
+      const rules = snapshot.rules.map(({ host, path, selector }) => ({ host, path, selector }));
+      await chrome.storage.local.set({ publishedRules: { version: snapshot.version, rules } });
       return true;
     } catch {
       return false;
