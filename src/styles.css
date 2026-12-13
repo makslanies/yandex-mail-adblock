@@ -1,5 +1,8 @@
-/* Проверенные рекламные места в Почте, Диске и Формах. Держать синхронно с
-   carousel, knownPlacements и diskPlacements в content.js. CSS внедряется до DOM. */
+/* Сгенерировано scripts/build-styles.cjs из src/selectors.js. Не редактируйте
+   вручную: измените selectors.js и запустите npm run build:styles. CSS внедряется
+   до DOM, поэтому реклама скрывается раньше, чем отработает content.js. */
+
+/* Почта и Формы: не трогаем рабочий интерфейс, его предков и потомков. */
 :root:not([data-ymab-mode="off"], [data-ymab-mode="debug"])
   :is(
     [data-testid="left-column"] > [data-testid="aside_container"] > div[data-testid="aside_promo_carousel_banner"]:not(:empty),
@@ -11,59 +14,102 @@
     .AdminAdvLayout > .AdminAdvLayout-RightSpace:has(> .SideColumnAdv:only-child > button.SideColumnAdv-line[id^="yandex_rtb_"]),
     .AdminAdvLayout-RightSpace > .SideColumnAdv:has(> button.SideColumnAdv-line[id^="yandex_rtb_"])
   ):not(:is(
-    [data-testid^="messages-list_message-"], [data-testid^="message-view"],
-    [data-testid^="compose"], [data-testid="main-content_second-pane_container"],
-    [data-testid^="notifications_"], [data-testid^="toolbar"],
-    [data-testid^="messages-toolbar"], [data-testid^="left-column_regular-folder"],
-    [data-testid^="left-column_compose"], [data-testid^="orb-global-bar"],
-    [data-testid="labels-list-container"], [data-testid^="left-column-filter"],
-    [data-testid="left-column_scroll-footer"], [data-testid="left-column_ecosystem-footer"],
-    [role="menubar"], [role="alert"], [role="status"], [role="dialog"],
-    [contenteditable], form, a[href^="#message/"], a[href*="#/message/"]
+      [data-testid^="messages-list_message-"],
+      [data-testid^="message-view"],
+      [data-testid^="compose"],
+      [data-testid="main-content_second-pane_container"],
+      [data-testid^="notifications_"],
+      [data-testid^="toolbar"],
+      [data-testid^="messages-toolbar"],
+      [data-testid^="left-column_regular-folder"],
+      [data-testid^="left-column_compose"],
+      [data-testid^="orb-global-bar"],
+      [data-testid="labels-list-container"],
+      [data-testid^="left-column-filter"],
+      [data-testid="left-column_scroll-footer"],
+      [data-testid="left-column_ecosystem-footer"],
+      [role="menubar"],
+      [contenteditable],
+      a[href^="#message/"],
+      a[href*="#/message/"],
+      [role="alert"],
+      [role="status"],
+      [role="dialog"],
+      form
   ), :is(
-    [data-testid^="messages-list_message-"], [data-testid^="message-view"],
-    [data-testid^="compose"], [data-testid="main-content_second-pane_container"],
-    [data-testid^="notifications_"], [data-testid^="toolbar"],
-    [data-testid^="messages-toolbar"], [data-testid^="left-column_regular-folder"],
-    [data-testid^="left-column_compose"], [data-testid^="orb-global-bar"],
-    [data-testid="labels-list-container"], [data-testid^="left-column-filter"],
-    [data-testid="left-column_scroll-footer"], [data-testid="left-column_ecosystem-footer"],
-    [role="menubar"], [role="alert"], [role="status"], [role="dialog"],
-    [contenteditable], form, a[href^="#message/"], a[href*="#/message/"]
+      [data-testid^="messages-list_message-"],
+      [data-testid^="message-view"],
+      [data-testid^="compose"],
+      [data-testid="main-content_second-pane_container"],
+      [data-testid^="notifications_"],
+      [data-testid^="toolbar"],
+      [data-testid^="messages-toolbar"],
+      [data-testid^="left-column_regular-folder"],
+      [data-testid^="left-column_compose"],
+      [data-testid^="orb-global-bar"],
+      [data-testid="labels-list-container"],
+      [data-testid^="left-column-filter"],
+      [data-testid="left-column_scroll-footer"],
+      [data-testid="left-column_ecosystem-footer"],
+      [role="menubar"],
+      [contenteditable],
+      a[href^="#message/"],
+      a[href*="#/message/"],
+      [role="alert"],
+      [role="status"],
+      [role="dialog"],
+      form
   ) *, :has(:is(
-    [data-testid^="messages-list_message-"], [data-testid^="message-view"],
-    [data-testid^="compose"], [data-testid="main-content_second-pane_container"],
-    [data-testid^="notifications_"], [data-testid^="toolbar"],
-    [data-testid^="messages-toolbar"], [data-testid^="left-column_regular-folder"],
-    [data-testid^="left-column_compose"], [data-testid^="orb-global-bar"],
-    [data-testid="labels-list-container"], [data-testid^="left-column-filter"],
-    [data-testid="left-column_scroll-footer"], [data-testid="left-column_ecosystem-footer"],
-    [role="menubar"], [role="alert"], [role="status"], [role="dialog"],
-    [contenteditable], form, a[href^="#message/"], a[href*="#/message/"]
+      [data-testid^="messages-list_message-"],
+      [data-testid^="message-view"],
+      [data-testid^="compose"],
+      [data-testid="main-content_second-pane_container"],
+      [data-testid^="notifications_"],
+      [data-testid^="toolbar"],
+      [data-testid^="messages-toolbar"],
+      [data-testid^="left-column_regular-folder"],
+      [data-testid^="left-column_compose"],
+      [data-testid^="orb-global-bar"],
+      [data-testid="labels-list-container"],
+      [data-testid^="left-column-filter"],
+      [data-testid="left-column_scroll-footer"],
+      [data-testid="left-column_ecosystem-footer"],
+      [role="menubar"],
+      [contenteditable],
+      a[href^="#message/"],
+      a[href*="#/message/"],
+      [role="alert"],
+      [role="status"],
+      [role="dialog"],
+      form
   ))),
+/* Диск. */
 :root:not([data-ymab-mode="off"], [data-ymab-mode="debug"])
-  #app :is(
-    .top-direct-line:has(> #top-direct-line:only-child),
-    #top-direct-line,
-    [data-testid="direct"]:has(iframe:is([data-testid="direct-iframe"], [src^="/direct.html?"])),
-    iframe[data-testid="direct-iframe"][src^="/direct.html?"],
-    [class*="right-column-module__rightColumn--"]:has(> [class*="right-ad-column-module__content--"]:only-child > [data-testid="right-ad-column-remove-ads"]:first-child + #right-ad-column:last-child),
-    [class*="right-column-module__rightColumn--"] > [class*="right-ad-column-module__content--"] > :is(#right-ad-column, [data-testid="right-ad-column-remove-ads"])
+  :is(
+    #app .top-direct-line:has(> #top-direct-line:only-child),
+    #app #top-direct-line,
+    #app [data-testid="direct"]:has(iframe:is([data-testid="direct-iframe"], [src^="/direct.html?"])),
+    #app iframe[data-testid="direct-iframe"][src^="/direct.html?"],
+    #app [class*="right-column-module__rightColumn--"]:has(> [class*="right-ad-column-module__content--"]:only-child > [data-testid="right-ad-column-remove-ads"]:first-child + #right-ad-column:last-child),
+    #app [class*="right-column-module__rightColumn--"] > [class*="right-ad-column-module__content--"] > :is(#right-ad-column, [data-testid="right-ad-column-remove-ads"])
   ),
+/* ya.ru скрывается только после чтения настройки «Убирать рекламу на ya.ru». */
 :root[data-ymab-mode="on"]
-  body > main.body__wrapper > div.body__content.body__content_feed_yes,
-:root[data-ymab-mode="on"]
-  body > main.body__wrapper > div.body__content > .main-home-banner__wrapper:has(.direct-close-block),
-:root[data-ymab-mode="on"]
-  body > main.body__wrapper > div.body__content > .search-prompts-root:has(> .search-prompts .search-prompts__item),
-:root:not([data-ymab-mode="off"], [data-ymab-mode="debug"]) :is(
-  div[class*="MainPage_topBlockWithMoney__"]:has(> div[class*="MainPage_moneyContainer__"]:only-child > article[class*="AppMoney_wrap__"]),
-  div[class*="MainPage_moneyContainer__"]:has(> article[class*="AppMoney_wrap__"]:only-child),
-  li[class*="AppForecastMoney_wrap__"]:has(> article[class*="AppMoney_wrap__"]:only-child),
-  div[class*="AppMoneySidebar_wrap__"]:has(> div[class*="AppMoneySidebar_container__"]:only-child),
-  section#footer_ecom_adv:has(> article[class*="AppMoney_wrap__"]:only-child),
-  article[class*="AppMoney_wrap__"]:has(> :is([id^="money-"], [id^="adv_R-"], [id^="yandex_rtb_"], #smartBanner))
-),
+  :is(
+    body > main.body__wrapper > div.body__content.body__content_feed_yes,
+    body > main.body__wrapper > div.body__content > .main-home-banner__wrapper:has(.direct-close-block),
+    body > main.body__wrapper > div.body__content > .search-prompts-root:has(> .search-prompts .search-prompts__item)
+  ),
+/* Погода. */
+:root:not([data-ymab-mode="off"], [data-ymab-mode="debug"])
+  :is(
+    div[class*="MainPage_topBlockWithMoney__"]:has(> div[class*="MainPage_moneyContainer__"]:only-child > article[class*="AppMoney_wrap__"]),
+    div[class*="MainPage_moneyContainer__"]:has(> article[class*="AppMoney_wrap__"]:only-child),
+    li[class*="AppForecastMoney_wrap__"]:has(> article[class*="AppMoney_wrap__"]:only-child),
+    div[class*="AppMoneySidebar_wrap__"]:has(> div[class*="AppMoneySidebar_container__"]:only-child),
+    section#footer_ecom_adv:has(> article[class*="AppMoney_wrap__"]:only-child),
+    article[class*="AppMoney_wrap__"]:has(> :is([id^="money-"], [id^="adv_R-"], [id^="yandex_rtb_"], #smartBanner))
+  ),
 :root[data-ymab-mode="on"] [data-ymab-ad] {
   display: none !important;
 }

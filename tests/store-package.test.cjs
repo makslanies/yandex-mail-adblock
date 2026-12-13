@@ -5,6 +5,7 @@ const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { test } = require('node:test');
 const { chromium } = require('playwright');
+const { answerDialog } = require('./dialog.cjs');
 
 test('store ZIP loads and includes HTTPS rule sync and lets users decline sharing', { timeout: 30000 }, async t => {
   const temp = await mkdtemp(join(tmpdir(), 'adblock-store-'));
@@ -41,16 +42,11 @@ test('store ZIP loads and includes HTTPS rule sync and lets users decline sharin
       return chrome.tabs.sendMessage(tab.id, { type: 'start-block-picker' });
     }, screenshot);
     assert.deepEqual(reply, { ok: true });
-    const dialogs = [];
-    page.on('dialog', async dialog => {
-      dialogs.push(dialog.message());
-      await dialog.dismiss();
-    });
     const block = page.locator('main > div');
     await block.click();
+    assert.match(await answerDialog(page, 'Отмена'), /blockads\.2x2\.ceo/);
     await block.waitFor({ state: 'hidden' });
-    assert.equal(dialogs.length, 1);
-    assert.match(dialogs[0], /blockads\.2x2\.ceo/);
+    assert.equal(await page.locator('[data-ymab-dialog]').count(), 0);
     const pageTabId = await worker.evaluate(async () => {
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
       return tab.id;

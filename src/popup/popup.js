@@ -6,7 +6,7 @@ const currentLabel = document.querySelector('#current-label');
 const lifetime = document.querySelector('#lifetime');
 const status = document.querySelector('#status');
 const reload = document.querySelector('#reload');
-const supportedURL = /^https?:\/\/mail\.yandex\.(ru|by|kz)\/|^https:\/\/disk\.yandex\.ru\/|^https:\/\/forms\.yandex\.ru\/admin|^https:\/\/ya\.ru\/|^https:\/\/yandex\.ru\/pogoda(?:[/?#]|$)/;
+const supportedURL = /^https:\/\/mail\.yandex\.(ru|by|kz)\/|^https:\/\/disk\.yandex\.ru\/|^https:\/\/forms\.yandex\.ru\/admin|^https:\/\/ya\.ru\/|^https:\/\/yandex\.ru\/pogoda(?:[/?#]|$)/;
 const format = new Intl.NumberFormat('ru');
 const defaults = { enabled: true, yaRuEnabled: true, debug: false };
 let saving = false;
@@ -91,8 +91,24 @@ async function init() {
   renderSettings(settings);
   lifetime.textContent = format.format(settings.counters?.lifetime ?? 0);
   await refreshPage();
-  setInterval(refreshPage, 750);
 }
+
+// Меню обновляется по событиям вместо постоянного опроса вкладки:
+// content.js сообщает об изменении счётчиков, а смена вкладки или
+// навигация меняют доступность страницы.
+async function isActiveTab(tabId) {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  return tab?.id === tabId;
+}
+
+chrome.runtime.onMessage.addListener((message, sender) => {
+  if (message.type !== 'ad-stats' || sender.frameId !== 0 || sender.tab?.id == null) return;
+  void isActiveTab(sender.tab.id).then(active => active && refreshPage());
+});
+chrome.tabs.onActivated.addListener(() => void refreshPage());
+chrome.tabs.onUpdated.addListener((tabId, change) => {
+  if (change.status || change.url) void isActiveTab(tabId).then(active => active && refreshPage());
+});
 
 void init();
 
