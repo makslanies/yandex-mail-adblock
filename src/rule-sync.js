@@ -6,7 +6,7 @@ const maxVersionLength = 200;
 const rulePath = /^\/[^?#\x00-\x20]{0,511}$/;
 const ruleHosts = new Set([
   'mail.yandex.ru', 'mail.yandex.by', 'mail.yandex.kz',
-  'disk.yandex.ru', 'forms.yandex.ru', 'ya.ru', 'yandex.ru'
+  'disk.yandex.ru', 'forms.yandex.ru', 'translate.yandex.ru', 'ya.ru', 'yandex.ru'
 ]);
 let syncInFlight;
 

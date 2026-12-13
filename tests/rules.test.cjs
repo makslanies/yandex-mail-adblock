@@ -39,6 +39,13 @@ test('picker hides, persists and undoes blocks, sending only confirmed rules', {
   try {
     const worker = browser.serviceWorkers()[0] || await browser.waitForEvent('serviceworker');
     const page = browser.pages()[0];
+    // Набор доменов совпадает с сервером: правила с Переводчика тоже отправляются.
+    assert.equal(await worker.evaluate(() => validRule({
+      host: 'translate.yandex.ru', path: '/', selector: 'body > div:nth-of-type(1)'
+    })), true);
+    assert.equal(await worker.evaluate(() => validRule({
+      host: 'example.com', path: '/', selector: 'body > div:nth-of-type(1)'
+    })), false);
     await browser.route('https://ya.ru/', route => route.fulfill({
       contentType: 'text/html',
       body: '<main><div>First ad</div><div>Second ad</div></main>'
