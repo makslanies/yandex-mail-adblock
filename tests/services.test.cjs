@@ -221,6 +221,19 @@ test('ya.ru, Weather, Translate and Forms hide their placements', { timeout: 300
   assert.equal(await page.getByText('Плеер').isVisible(), true);
   assert.equal(await page.getByText('Название видео').isVisible(), true);
 
+  await browser.route('https://yandex.ru/medicine**', route => route.fulfill({ contentType: 'text/html; charset=utf-8', body: `
+    <div class="MedicineAppHomeLayout">
+      <div class="MedicineAppHomeLayout-Content">
+        <div id="adfox__R_4_"><div id="af-2453025962">
+          <iframe id="id6424" style="width:300px;height:250px"></iframe>
+        </div></div>
+        <div class="MedicineContent">Записаться к врачу</div>
+      </div>
+    </div>` }));
+  await page.goto('https://yandex.ru/medicine');
+  await page.waitForSelector('html[data-ymab-mode=on]');
+  assert.equal(await page.getByText('Записаться к врачу').isVisible(), true);
+
   await page.goto('https://yandex.ru/pogoda/moscow');
   await page.waitForSelector('html[data-ymab-mode=on]');
   await page.locator('li[class^="AppForecastMoney"]').waitFor({ state: 'hidden' });
