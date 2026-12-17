@@ -126,15 +126,20 @@
 
   const ruleSelector = /^body(?: > [a-z][a-z0-9-]*:nth-of-type\([1-9][0-9]*\))+$/;
 
+  function isYandexFamily(hostname) {
+    return hostname === 'ya.ru' || hostname.endsWith('.ya.ru') ||
+      /(^|\.)yandex\.(ru|by|kz|com|net|org)$/.test(hostname);
+  }
+
   function service(location) {
     const { hostname, pathname } = location;
-    if (/^mail\.yandex\.(?:ru|by|kz)$/.test(hostname)) return 'mail';
-    if (hostname === 'disk.yandex.ru') return 'disk';
-    if (hostname === 'forms.yandex.ru') return 'forms';
-    if (hostname === 'ya.ru') return 'home';
-    if (hostname === 'yandex.ru' && /^\/pogoda(?:\/|$)/.test(pathname)) return 'weather';
-    if (hostname === 'yandex.ru') return 'yandex';
-    if (hostname === 'translate.yandex.ru') return 'translate';
+    if (/^mail\.yandex\.(?:ru|by|kz|com)$/.test(hostname)) return 'mail';
+    if (/^disk\.yandex\.(?:ru|by|kz|com)$/.test(hostname)) return 'disk';
+    if (/^forms\.yandex\.(?:ru|by|kz|com)$/.test(hostname)) return 'forms';
+    if (/^translate\.yandex\.(?:ru|by|kz|com)$/.test(hostname)) return 'translate';
+    if (hostname === 'ya.ru' || hostname.endsWith('.ya.ru')) return 'home';
+    if (/^yandex\.(?:ru|by|kz|com|net|org)$/.test(hostname) && /^\/pogoda(?:\/|$)/.test(pathname)) return 'weather';
+    if (isYandexFamily(hostname)) return 'yandex';
     return '';
   }
 

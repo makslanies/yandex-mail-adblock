@@ -4,14 +4,16 @@ const { ruleSelector } = globalThis.ymabSelectors;
 const maxPublishedRules = 2000;
 const maxVersionLength = 200;
 const rulePath = /^\/[^?#\x00-\x20]{0,511}$/;
-const ruleHosts = new Set([
-  'mail.yandex.ru', 'mail.yandex.by', 'mail.yandex.kz',
-  'disk.yandex.ru', 'forms.yandex.ru', 'translate.yandex.ru', 'ya.ru', 'yandex.ru'
-]);
+const allowedHostSuffixes = ['yandex.ru', 'yandex.com', 'yandex.by', 'yandex.kz', 'yandex.net', 'yandex.org', 'ya.ru'];
+
+function allowedHost(host) {
+  return typeof host === 'string' && allowedHostSuffixes.some(domain => host === domain || host.endsWith('.' + domain));
+}
+
 let syncInFlight;
 
 function validRule(rule) {
-  return rule && ruleHosts.has(rule.host) && typeof rule.path === 'string' &&
+  return rule && allowedHost(rule.host) && typeof rule.path === 'string' &&
     rulePath.test(rule.path) && typeof rule.selector === 'string' &&
     rule.selector.length <= 1024 && ruleSelector.test(rule.selector);
 }
