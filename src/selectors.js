@@ -132,8 +132,8 @@
     if (hostname === 'disk.yandex.ru') return 'disk';
     if (hostname === 'forms.yandex.ru') return 'forms';
     if (hostname === 'ya.ru') return 'home';
-    if (hostname === 'yandex.ru' && /^\/medicine(?:\/|$)/.test(pathname)) return 'medicine';
     if (hostname === 'yandex.ru' && /^\/pogoda(?:\/|$)/.test(pathname)) return 'weather';
+    if (hostname === 'yandex.ru') return 'yandex';
     if (hostname === 'translate.yandex.ru') return 'translate';
     return '';
   }
