@@ -5,6 +5,7 @@
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
   let hovered;
   let selecting = false;
+  let pickStyle;
   let rules = {};
   let previewing = null;
 
@@ -87,8 +88,22 @@
       document.body?.contains(event.target) ? event.target : null;
   }
 
+  function frameAtPoint(x, y) {
+    for (const frame of document.querySelectorAll('iframe, embed, object')) {
+      if (!frame.isConnected) continue;
+      const rect = frame.getBoundingClientRect();
+      if (rect.width < 1 || rect.height < 1) continue;
+      if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) return frame;
+    }
+    return null;
+  }
+
+  function pickTarget(event) {
+    return frameAtPoint(event.clientX, event.clientY) || target(event);
+  }
+
   function highlight(event) {
-    const element = target(event);
+    const element = pickTarget(event);
     if (hovered === element) return;
     hovered?.removeAttribute('data-ymab-pick-hover');
     hovered = element;
@@ -99,6 +114,8 @@
     selecting = false;
     hovered?.removeAttribute('data-ymab-pick-hover');
     hovered = null;
+    pickStyle?.remove();
+    pickStyle = null;
     document.removeEventListener('pointermove', highlight, true);
     document.removeEventListener('click', pick, true);
     document.removeEventListener('keydown', handleKey, true);
@@ -159,7 +176,7 @@
   }
 
   async function pick(event) {
-    const element = target(event);
+    const element = pickTarget(event);
     if (!element || !event.isTrusted) return;
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -233,6 +250,10 @@
       }
       if (!selecting) {
         selecting = true;
+        pickStyle = document.createElement('style');
+        pickStyle.setAttribute('data-ymab-picker', '');
+        pickStyle.textContent = 'iframe, embed, object { pointer-events: none !important; }';
+        (document.head || document.documentElement).append(pickStyle);
         document.addEventListener('pointermove', highlight, true);
         document.addEventListener('click', pick, true);
         document.addEventListener('keydown', handleKey, true);
