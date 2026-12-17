@@ -68,12 +68,31 @@ function showRulePreview(row, preview) {
   row.querySelector('.create-preview').hidden = valid;
 }
 
+async function activePageLocation() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  try {
+    const url = new URL(tab.url);
+    return { host: url.hostname, path: url.pathname };
+  } catch {
+    return null;
+  }
+}
+
+function isPublishedRule(location, selector, publishedRules) {
+  return Boolean(location) && (publishedRules?.rules ?? []).some(rule =>
+    rule.host === location.host && rule.path === location.path && rule.selector === selector);
+}
+
 async function renderSavedBlocks() {
   const id = ++refreshId;
-  const selectors = await activePageMessage({ type: 'list-picked-blocks', includePreviews: true }).catch(() => null);
+  const [selectors, location, publishedRules] = await Promise.all([
+    activePageMessage({ type: 'list-picked-blocks', includePreviews: true }).catch(() => null),
+    activePageLocation().catch(() => null),
+    chrome.storage.local.get('publishedRules').then(items => items.publishedRules).catch(() => null)
+  ]);
   if (id !== refreshId) return;
 
-  const incoming = new Map((selectors ?? []).map(({ selector, preview }) => [selector, preview]));
+  const incoming = new Map((selectors ?? []).map(rule => [rule.selector, rule]));
   for (const [selector, row] of ruleRows) {
     if (incoming.has(selector)) continue;
     if (row.contains(document.activeElement) ||
@@ -85,13 +104,20 @@ async function renderSavedBlocks() {
   }
 
   [...incoming.keys()].forEach((selector, index) => {
+    const rule = incoming.get(selector);
     let row = ruleRows.get(selector);
     if (!row) {
       row = createRuleRow(selector);
       ruleRows.set(selector, row);
       savedBlocks.append(row);
     }
-    showRulePreview(row, incoming.get(selector));
+    showRulePreview(row, rule.preview);
+    const share = row.querySelector('.share-rule');
+    const published = isPublishedRule(location, selector, publishedRules);
+    const shared = Boolean(rule.sharedAt);
+    share.hidden = published;
+    share.disabled = !published && shared;
+    share.textContent = shared && !published ? 'Уже отправлено' : 'Отправить на проверку';
     const label = `Блок ${index + 1}`;
     const tail = selector.split(' > ').at(-1);
     row.querySelector('summary span').textContent = `${label} · ${tail}`;
@@ -114,7 +140,8 @@ syncRules.addEventListener('click', async () => {
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'local' && Object.keys(changes).some(key => key.startsWith('picked-block:'))) {
+  if (area !== 'local') return;
+  if ('publishedRules' in changes || Object.keys(changes).some(key => key.startsWith('picked-block:'))) {
     void renderSavedBlocks();
   }
 });

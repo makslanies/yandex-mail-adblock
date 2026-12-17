@@ -195,6 +195,17 @@
     if (path === location.pathname) await shareRule(selector);
   }
 
+  async function markShared(selector) {
+    const key = pagePrefix() + selector;
+    const current = rules[key];
+    if (!current) return;
+    const next = typeof current === 'number'
+      ? { savedAt: current, sharedAt: Date.now() }
+      : { ...current, sharedAt: Date.now() };
+    rules[key] = next;
+    await chrome.storage.local.set({ [key]: next }).catch(() => {});
+  }
+
   async function shareRule(selector) {
     const path = location.pathname;
     if (!selectorPattern.test(selector) || !rules[pagePrefix() + selector]) return;
@@ -203,6 +214,7 @@
     const result = await chrome.runtime.sendMessage({ type: 'submit-picked-rule', path, selector })
       .catch(() => null);
     if (result?.ok) {
+      await markShared(selector);
       await showDialog('Правило отправлено на проверку.');
     } else if (result?.status) {
       await showDialog(`Правило сохранено в браузере. Сервер вернул HTTP ${result.status}. Можно повторить отправку во вкладке «Правила».`);
@@ -230,9 +242,10 @@
       const prefixForPage = pagePrefix();
       const selectors = Object.keys(rules).filter(key => key.startsWith(prefixForPage))
         .map(key => key.slice(prefixForPage.length)).filter(selector => selectorPattern.test(selector));
-      respond(message.includePreviews ? selectors.map(selector => ({
-        selector, preview: rules[prefixForPage + selector].preview ?? null
-      })) : selectors);
+      respond(message.includePreviews ? selectors.map(selector => {
+        const rule = rules[prefixForPage + selector];
+        return { selector, preview: rule.preview ?? null, sharedAt: rule.sharedAt ?? null };
+      }) : selectors);
     } else if (message.type === 'share-picked-block') {
       if (!rules[pagePrefix() + message.selector]) {
         respond({ ok: false });
