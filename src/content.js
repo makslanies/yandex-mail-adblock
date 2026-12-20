@@ -156,8 +156,11 @@
     }
   });
 
+  const isVideoPage = /^\/video(\/|$)/.test(location.pathname);
   function apply(settings) {
-    const enabled = settings.enabled !== false && (!isYaRu || settings.yaRuEnabled !== false);
+    const enabled = settings.enabled !== false
+      && (!isYaRu || settings.yaRuEnabled !== false)
+      && (!isVideoPage || settings.videoEnabled !== false);
     debug = enabled && settings.debug === true;
     document.documentElement.setAttribute(modeAttribute, enabled ? (debug ? 'debug' : 'on') : 'off');
     observer.disconnect();
@@ -186,12 +189,12 @@
   let revision = 0;
   async function loadSettings() {
     const request = ++revision;
-    const settings = await chrome.storage.local.get({ enabled: true, yaRuEnabled: true, debug: false });
+    const settings = await chrome.storage.local.get({ enabled: true, yaRuEnabled: true, videoEnabled: true, debug: false });
     if (request === revision) apply(settings);
   }
 
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && ('enabled' in changes || 'debug' in changes || (isYaRu && 'yaRuEnabled' in changes))) {
+    if (area === 'local' && ('enabled' in changes || 'debug' in changes || 'videoEnabled' in changes || (isYaRu && 'yaRuEnabled' in changes))) {
       void loadSettings();
     }
   });

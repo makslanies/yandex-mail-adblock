@@ -68,3 +68,34 @@ chrome.runtime.onStartup.addListener(() => {
     if (counters) await chrome.storage.local.set({ counters: { lifetime: counters.lifetime, tabs: {} } });
   });
 });
+
+// Chrome до 145 может проигнорировать topDomains и применить правило вне Яндекса.
+async function updateRutubeAdRule() {
+  const dnr = chrome.declarativeNetRequest;
+  const chromium = navigator.userAgentData?.brands.find(item => item.brand === 'Chromium');
+  if (!dnr || !(Number(chromium?.version) >= 145)) return;
+  const settings = await chrome.storage.local.get({ enabled: true, yaRuEnabled: true, videoEnabled: true, debug: false });
+  const rule = {
+    id: 16,
+    action: { type: 'block' },
+    condition: {
+      topDomains: settings.yaRuEnabled ? ['yandex.ru', 'ya.ru'] : ['yandex.ru'],
+      initiatorDomains: ['rutube.ru'],
+      urlFilter: '|https://yandex.ru/ads/system/adsdk.js^',
+      resourceTypes: ['script']
+    }
+  };
+  const active = settings.enabled && settings.videoEnabled !== false && !settings.debug;
+  await dnr.updateSessionRules({
+    removeRuleIds: [rule.id],
+    addRules: active ? [rule] : []
+  });
+}
+
+chrome.runtime.onStartup.addListener(() => enqueue(updateRutubeAdRule));
+chrome.runtime.onInstalled.addListener(() => enqueue(updateRutubeAdRule));
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && ('enabled' in changes || 'yaRuEnabled' in changes || 'videoEnabled' in changes || 'debug' in changes)) {
+    enqueue(updateRutubeAdRule);
+  }
+});

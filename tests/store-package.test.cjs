@@ -81,11 +81,9 @@ test('store ZIP loads and includes HTTPS rule sync and lets users decline sharin
     await pick.hover();
     assert.equal(await pick.evaluate(button => getComputedStyle(button).backgroundColor), 'rgb(14, 80, 60)');
     const enabled = popup.locator('#enabled');
-    assert.equal(await enabled.isChecked(), true);
-    assert.match(await popup.locator('#enabled + .switch-track').evaluate(track =>
-      getComputedStyle(track).justifyContent), /^(flex|flow)-end$/);
-    assert.equal(await popup.locator('#enabled + .switch-track').evaluate(track =>
-      getComputedStyle(track, '::after').boxSizing), 'border-box');
+    assert.equal(await enabled.getAttribute('aria-pressed'), 'true');
+    assert.equal(await popup.locator('#ya-ru-enabled').getAttribute('aria-pressed'), 'true');
+    assert.equal(await popup.locator('#video-enabled').getAttribute('aria-pressed'), 'true');
     await protectionTab.focus();
     await popup.keyboard.press('ArrowRight');
     assert.equal(await rulesTab.getAttribute('aria-selected'), 'true');

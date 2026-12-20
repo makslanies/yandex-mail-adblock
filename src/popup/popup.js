@@ -1,5 +1,6 @@
 const enabled = document.querySelector('#enabled');
 const yaRuEnabled = document.querySelector('#ya-ru-enabled');
+const videoEnabled = document.querySelector('#video-enabled');
 const debug = document.querySelector('#debug');
 const current = document.querySelector('#current');
 const currentLabel = document.querySelector('#current-label');
@@ -8,17 +9,21 @@ const status = document.querySelector('#status');
 const reload = document.querySelector('#reload');
 const supportedURL = /^https:\/\/mail\.yandex\.(ru|by|kz)\/|^https:\/\/disk\.yandex\.ru\/|^https:\/\/forms\.yandex\.ru\/admin|^https:\/\/ya\.ru\/|^https:\/\/yandex\.ru\/pogoda(?:[/?#]|$)|^https:\/\/translate\.yandex\.ru\//;
 const format = new Intl.NumberFormat('ru');
-const defaults = { enabled: true, yaRuEnabled: true, debug: false };
+const defaults = { enabled: true, yaRuEnabled: true, videoEnabled: true, debug: false };
 let saving = false;
 let saveError = false;
 
+function isOn(button) { return button.getAttribute('aria-pressed') === 'true'; }
+
 function renderSettings(settings) {
-  enabled.checked = settings.enabled !== false;
+  enabled.setAttribute('aria-pressed', String(settings.enabled !== false));
+  yaRuEnabled.setAttribute('aria-pressed', String(settings.yaRuEnabled !== false));
+  videoEnabled.setAttribute('aria-pressed', String(settings.videoEnabled !== false));
   debug.setAttribute('aria-pressed', String(settings.debug === true));
   enabled.disabled = saving;
-  yaRuEnabled.checked = settings.yaRuEnabled !== false;
-  yaRuEnabled.disabled = saving || !enabled.checked;
-  debug.disabled = saving || !enabled.checked;
+  yaRuEnabled.disabled = saving || !isOn(enabled);
+  videoEnabled.disabled = saving || !isOn(enabled);
+  debug.disabled = saving || !isOn(enabled);
 }
 
 async function refreshPage() {
@@ -30,7 +35,7 @@ async function refreshPage() {
   try {
     const result = await chrome.tabs.sendMessage(tab.id, { type: 'page-stats' }, { frameId: 0 });
     value = format.format(result.current);
-    if (enabled.checked && result.debug) {
+    if (isOn(enabled) && result.debug) {
       label = 'Найдено на странице';
       value = format.format(result.detected);
       message = 'Отладка показывает рамки. Выключите её, чтобы скрыть рекламу.';
@@ -53,6 +58,7 @@ async function save(change) {
   saving = true;
   enabled.disabled = true;
   yaRuEnabled.disabled = true;
+  videoEnabled.disabled = true;
   debug.disabled = true;
   try {
     await chrome.storage.local.set(change);
@@ -74,9 +80,10 @@ reload.addEventListener('click', async () => {
   }
 });
 
-enabled.addEventListener('change', () => void save({ enabled: enabled.checked }));
-yaRuEnabled.addEventListener('change', () => void save({ yaRuEnabled: yaRuEnabled.checked }));
-debug.addEventListener('click', () => void save({ debug: debug.getAttribute('aria-pressed') !== 'true' }));
+enabled.addEventListener('click', () => void save({ enabled: !isOn(enabled) }));
+yaRuEnabled.addEventListener('click', () => void save({ yaRuEnabled: !isOn(yaRuEnabled) }));
+videoEnabled.addEventListener('click', () => void save({ videoEnabled: !isOn(videoEnabled) }));
+debug.addEventListener('click', () => void save({ debug: !isOn(debug) }));
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;

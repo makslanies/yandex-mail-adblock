@@ -144,11 +144,23 @@ p { color: var(--muted); font-size: 12px; }
 p { margin: 0; overflow-wrap: anywhere; }
 .footer-status, #reload { margin-top: 10px; }
 
+.action-group { display: grid; gap: 8px; }
+.group-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--muted);
+}
+.group-divider {
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
 .quick-actions {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  margin-bottom: 4px;
 }
 .quick-actions button {
   display: grid;

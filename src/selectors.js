@@ -110,6 +110,7 @@
   // панель действий. Такие элементы не скрывают ни встроенные, ни
   // пользовательские, ни общие правила.
   const ruleProtectedUI = [
+    "iframe.VideoPlayer-Sandbox",
     '[data-testid^="messages-list_message-"]', '[data-testid^="message-view"]',
     '[data-testid^="compose"]', '[data-testid="main-content_second-pane_container"]',
     '[data-testid^="notifications_"]', '[data-testid^="toolbar"]',
