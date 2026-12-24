@@ -125,7 +125,26 @@
   // собственные формы и диалоги.
   const protectedUI = [...ruleProtectedUI, '[role="alert"]', '[role="status"]', '[role="dialog"]', 'form'];
 
-  const ruleSelector = /^body(?: > [a-z][a-z0-9-]*:nth-of-type\([1-9][0-9]*\))+$/;
+  // Правило начинается от body или от устойчивого атрибута. Тот же формат
+  // проверяет сервер (rules_server/validation.py).
+  const stableAttributes = ['data-testid', 'data-test-id', 'data-qa', 'data-auto', 'data-zone-name', 'id'];
+  const step = ' > [a-z][a-z0-9-]*:nth-of-type\\([1-9][0-9]*\\)';
+  const ruleSelector = new RegExp(
+    `^(?:body(?:${step})+|\\[(?:${stableAttributes.join('|')})="[A-Za-z][A-Za-z0-9_-]{1,79}"\\](?:${step})*)$`);
+
+  // Путь общего правила точный или с шаблоном модератора: * заменяет один
+  // сегмент, а в конце любой остаток. Сервер: rules_server/patterns.py.
+  function pathMatches(pattern, path) {
+    if (!pattern.includes('*')) return pattern === path;
+    const expected = pattern.split('/');
+    const actual = path.split('/');
+    const open = expected.at(-1) === '*';
+    if (open ? actual.length < expected.length : actual.length !== expected.length) return false;
+    return expected.every((segment, index) => {
+      if (segment !== '*') return segment === actual[index];
+      return index === expected.length - 1 || actual[index] !== '';
+    });
+  }
 
   function isYandexFamily(hostname) {
     return hostname === 'ya.ru' || hostname.endsWith('.ya.ru') ||
@@ -146,9 +165,10 @@
 
   // CSS для правила из выбора блока или общего списка. Правило не скрывает
   // элемент, который входит в рабочий интерфейс или содержит его.
-  function ruleCSS(selector) {
+  function ruleCSS(selector, condition = '') {
     const guard = ruleProtectedUI.join(', ');
-    return `html[data-ymab-mode="on"] > ${selector}:not(:is(${guard}), :is(${guard}) *, :has(${guard})) { display: none !important; }`;
+    const scope = selector.startsWith('body') ? '> ' : '';
+    return `html[data-ymab-mode="on"] ${scope}${selector}${condition}:not(:is(${guard}), :is(${guard}) *, :has(${guard})) { display: none !important; }`;
   }
 
   const selectors = Object.freeze({
@@ -156,7 +176,7 @@
     zones, slots, cards, labels, adText,
     protectedUI: protectedUI.join(', '), protectedList: protectedUI,
     ruleProtectedUI: ruleProtectedUI.join(', '),
-    ruleSelector, service, ruleCSS
+    ruleSelector, stableAttributes, pathMatches, service, ruleCSS
   });
   globalThis.ymabSelectors = selectors;
   if (typeof module === 'object') module.exports = selectors;

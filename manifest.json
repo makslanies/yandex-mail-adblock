@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Яндекс без рекламы",
   "description": "Скрывает рекламные блоки на страницах Яндекса и показывает, сколько рекламы убрано.",
-  "version": "0.17",
+  "version": "0.18",
   "minimum_chrome_version": "106",
   "permissions": ["storage", "activeTab", "alarms", "declarativeNetRequest"],
   "host_permissions": ["https://blockads.2x2.ceo/*"],
@@ -21,7 +21,7 @@
         "https://*.yandex.org/*"
       ],
       "css": ["src/styles.css"],
-      "js": ["src/selectors.js", "src/content.js", "src/picker.js", "src/published-rules.js"],
+      "js": ["src/selectors.js", "src/blocks.js", "src/content.js", "src/picker.js", "src/published-rules.js"],
       "run_at": "document_start"
     },
     {

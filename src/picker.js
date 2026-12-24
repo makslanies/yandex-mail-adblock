@@ -1,6 +1,11 @@
 (() => {
   const { ruleSelector: selectorPattern, ruleCSS, ruleProtectedUI } = globalThis.ymabSelectors;
+  const { buildSelector, describe } = globalThis.ymabBlocks;
   const prefix = 'picked-block:';
+  const signs = {
+    slot: 'рекламный слот', frame: 'рекламный iframe', link: 'рекламная ссылка',
+    label: 'метка «Реклама»', none: 'не найден'
+  };
   const sheet = new CSSStyleSheet();
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
   let hovered;
@@ -18,7 +23,7 @@
       .filter(key => key.startsWith(pagePrefix()) && rules[key] && key !== previewing)
       .map(key => key.slice(pagePrefix().length))
       .filter(selector => selectorPattern.test(selector));
-    sheet.replaceSync(selectors.map(ruleCSS).join('\n'));
+    sheet.replaceSync(selectors.map(selector => ruleCSS(selector)).join('\n'));
   }
 
   // Своё окно вместо window.confirm/alert: не блокирует поток страницы и
@@ -69,18 +74,6 @@
       dialog.showModal();
       root.querySelector('button.primary').focus();
     });
-  }
-
-  function buildSelector(element) {
-    const parts = [];
-    for (let node = element; node && node !== document.body; node = node.parentElement) {
-      let position = 1;
-      for (let sibling = node.previousElementSibling; sibling; sibling = sibling.previousElementSibling) {
-        if (sibling.localName === node.localName) position++;
-      }
-      parts.unshift(`${node.localName}:nth-of-type(${position})`);
-    }
-    return ['body', ...parts].join(' > ');
   }
 
   function target(event) {
@@ -167,12 +160,34 @@
     }
     const current = rules[key];
     if (!preview || !current || key !== pagePrefix() + selector) return { ok: false };
-    await chrome.storage.local.set({ [key]: { savedAt: savedAt(current), preview } });
+    await chrome.storage.local.set({ [key]: { ...asRecord(current), preview } });
     return { ok: true, preview };
   }
 
   function savedAt(rule) {
     return rule.savedAt ?? rule;
+  }
+
+  // Правила ранних версий хранятся как одно число: время сохранения.
+  function asRecord(rule) {
+    return typeof rule === 'number' ? { savedAt: rule } : rule;
+  }
+
+  // У правил до версии 0.18 описания нет. Скрытый блок имеет нулевой
+  // размер, поэтому правило снимается на время измерения, до отрисовки.
+  function savedDetails(selector) {
+    const key = pagePrefix() + selector;
+    if (rules[key].details) return rules[key].details;
+    const element = document.querySelector(selector);
+    if (!element || previewing) return null;
+    previewing = key;
+    render();
+    try {
+      return describe(element);
+    } finally {
+      previewing = null;
+      render();
+    }
   }
 
   async function pick(event) {
@@ -193,13 +208,14 @@
     const path = location.pathname;
     const key = pagePrefix() + selector;
     const timestamp = Date.now();
+    const details = describe(element);
     const preview = await capturePreview(element).catch(() => null);
     if (key !== pagePrefix() + selector) return;
     try {
-      let rule = preview ? { savedAt: timestamp, preview } : timestamp;
+      let rule = { savedAt: timestamp, details, ...(preview && { preview }) };
       await chrome.storage.local.set({ [key]: rule }).catch(error => {
         if (!preview) throw error;
-        rule = timestamp;
+        rule = { savedAt: timestamp, details };
         return chrome.storage.local.set({ [key]: rule });
       });
       rules[key] = rule;
@@ -216,9 +232,7 @@
     const key = pagePrefix() + selector;
     const current = rules[key];
     if (!current) return;
-    const next = typeof current === 'number'
-      ? { savedAt: current, sharedAt: Date.now() }
-      : { ...current, sharedAt: Date.now() };
+    const next = { ...asRecord(current), sharedAt: Date.now() };
     rules[key] = next;
     await chrome.storage.local.set({ [key]: next }).catch(() => {});
   }
@@ -226,9 +240,18 @@
   async function shareRule(selector) {
     const path = location.pathname;
     if (!selectorPattern.test(selector) || !rules[pagePrefix() + selector]) return;
-    if (!await showDialog(`Отправить правило на blockads.2x2.ceo? Будут отправлены домен ${location.hostname}, путь ${path} и CSS-селектор.\n\n${selector}`, { confirm: true })) return;
+    const details = savedDetails(selector);
+    const lines = [
+      'Отправить правило на blockads.2x2.ceo? Будут отправлены только эти данные:', '',
+      `Домен: ${location.hostname}`, `Путь: ${path}`, `CSS-селектор: ${selector}`
+    ];
+    if (details) {
+      lines.push(`Тип блока: ${details.tag}`, `Размер: ${details.width}×${details.height}`,
+        `Признак рекламы: ${signs[details.sign]}`);
+    }
+    if (!await showDialog(lines.join('\n'), { confirm: true })) return;
 
-    const result = await chrome.runtime.sendMessage({ type: 'submit-picked-rule', path, selector })
+    const result = await chrome.runtime.sendMessage({ type: 'submit-picked-rule', path, selector, details })
       .catch(() => null);
     if (result?.ok) {
       await markShared(selector);

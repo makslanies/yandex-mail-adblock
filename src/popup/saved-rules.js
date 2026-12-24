@@ -80,7 +80,7 @@ async function activePageLocation() {
 
 function isPublishedRule(location, selector, publishedRules) {
   return Boolean(location) && (publishedRules?.rules ?? []).some(rule =>
-    rule.host === location.host && rule.path === location.path && rule.selector === selector);
+    rule.host === location.host && globalThis.ymabSelectors.pathMatches(rule.path, location.path) && rule.selector === selector);
 }
 
 async function renderSavedBlocks() {

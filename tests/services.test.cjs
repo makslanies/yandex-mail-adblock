@@ -93,8 +93,9 @@ test('Mail hides ad placements, keeps letters and counts blocks', { timeout: 300
   await page.evaluate(() => { document.querySelector('#late-card span').textContent = 'Реклама'; });
   await page.getByText('Late card').waitFor({ state: 'hidden' });
 
-  const lifetime = await worker.evaluate(async () => (await chrome.storage.local.get('counters')).counters.lifetime);
-  assert.ok(lifetime >= 7, `lifetime counter is ${lifetime}`);
+  // Фоновый скрипт сохраняет счётчик после отчёта страницы.
+  await waitFor(() => worker.evaluate(async () =>
+    (await chrome.storage.local.get('counters')).counters.lifetime >= 7), 'lifetime counter should reach 7');
 
   // Меню обновляет счётчик по сообщению страницы, без опроса.
   const tabId = await worker.evaluate(async () => (await chrome.tabs.query({ active: true, currentWindow: true }))[0].id);

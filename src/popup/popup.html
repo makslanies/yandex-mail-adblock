@@ -7,7 +7,9 @@
   <link rel="stylesheet" href="popup.css">
   <script src="tabs.js" defer></script>
   <script src="popup.js" defer></script>
+  <script src="../selectors.js" defer></script>
   <script src="saved-rules.js" defer></script>
+  <script src="review-prompt.js" defer></script>
 </head>
 <body>
   <main>
@@ -90,6 +92,14 @@
 
     <p id="status" class="footer-status" role="status" hidden></p>
     <button id="reload" type="button" hidden>Обновить вкладку</button>
+    <section id="review-prompt" aria-labelledby="review-title" hidden>
+      <h2 id="review-title">Нравится расширение? Поддержите его</h2>
+      <div class="review-actions">
+        <a data-review-link href="https://chromewebstore.google.com/detail/cdcpmpkncadmfbpndnpndkljhdoefmmm/reviews">Оставить отзыв</a>
+        <a data-review-link href="https://github.com/makslanies/yandex-mail-adblock">Звезда на GitHub</a>
+        <button id="review-later" type="button">Не сейчас</button>
+      </div>
+    </section>
     <footer>Разработчик: <a href="https://2x2.ceo/ru/" target="_blank" rel="noopener">Максим Ланиес · 2x2.ceo</a></footer>
   </main>
 </body>

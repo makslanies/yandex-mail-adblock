@@ -80,7 +80,12 @@ test('picker hides, persists and undoes blocks, sending only confirmed rules', {
     for (let attempt = 0; attempt < 30 && server.requests.length === 0; attempt++) {
       await new Promise(resolve => setTimeout(resolve, 50));
     }
-    assert.deepEqual(server.requests, [{ method: 'POST', path: '/rules', body: JSON.stringify(rule) }]);
+    assert.equal(server.requests.length, 1);
+    assert.equal(server.requests[0].path, '/rules');
+    const { details, ...submitted } = JSON.parse(server.requests[0].body);
+    assert.deepEqual(submitted, rule);
+    assert.deepEqual({ tag: details.tag, sign: details.sign }, { tag: 'div', sign: 'none' });
+    assert.ok(details.width > 0 && details.height > 0);
     await page.reload();
     await blocks.first().waitFor({ state: 'hidden' });
     await blocks.last().waitFor({ state: 'hidden' });
@@ -119,7 +124,8 @@ test('picker hides, persists and undoes blocks, sending only confirmed rules', {
 
     assert.equal(await block.isVisible(), true);
     server.state.version = 'approved';
-    server.state.rules = [rule];
+    // Правило незнакомого формата не мешает остальным.
+    server.state.rules = [rule, { ...rule, selector: 'main .future-format' }];
     assert.deepEqual(await sync(), { ok: true });
     await block.waitFor({ state: 'hidden' });
 
