@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const { resolve } = require('node:path');
 const { test } = require('node:test');
 const { chromium } = require('playwright');
+const { blockRulesServer } = require('./offline.cjs');
 const { answerDialog } = require('./dialog.cjs');
 
 const directory = resolve(__dirname, '..');
@@ -37,7 +38,7 @@ const mailPage = `
 async function launch(t) {
   const browser = await chromium.launchPersistentContext('', {
     channel: 'chromium',
-    args: ['--disable-extensions-except=' + directory, '--load-extension=' + directory]
+    args: ['--disable-extensions-except=' + directory, '--load-extension=' + directory, ...blockRulesServer]
   });
   t.after(() => browser.close());
   const worker = browser.serviceWorkers()[0] || await browser.waitForEvent('serviceworker');

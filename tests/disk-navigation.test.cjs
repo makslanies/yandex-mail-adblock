@@ -1,13 +1,14 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { chromium } = require('playwright');
+const { blockRulesServer } = require('./offline.cjs');
 const { resolve } = require('node:path');
 
 test('Disk hides known ad slots when opening folders and replacing the DOM', { timeout: 20000 }, async () => {
   const directory = resolve(__dirname, '..');
   const browser = await chromium.launchPersistentContext('', {
     channel: 'chromium',
-    args: ['--disable-extensions-except=' + directory, '--load-extension=' + directory]
+    args: ['--disable-extensions-except=' + directory, '--load-extension=' + directory, ...blockRulesServer]
   });
   try {
     await browser.route('https://disk.yandex.ru/**', route => route.fulfill({

@@ -4,6 +4,7 @@ const { tmpdir } = require('node:os');
 const { join, resolve } = require('node:path');
 const { test } = require('node:test');
 const { chromium } = require('playwright');
+const { blockRulesServer } = require('./offline.cjs');
 const { startServer } = require('./local-server.cjs');
 const { answerDialog } = require('./dialog.cjs');
 
@@ -33,7 +34,7 @@ test('picker hides, persists and undoes blocks, sending only confirmed rules', {
 
   const launch = () => chromium.launchPersistentContext('', {
     channel: 'chromium',
-    args: ['--disable-extensions-except=' + directory, '--load-extension=' + directory]
+    args: ['--disable-extensions-except=' + directory, '--load-extension=' + directory, ...blockRulesServer]
   });
   const browser = await launch();
   try {

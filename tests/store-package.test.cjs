@@ -5,6 +5,7 @@ const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { test } = require('node:test');
 const { chromium } = require('playwright');
+const { blockRulesServer } = require('./offline.cjs');
 const { answerDialog } = require('./dialog.cjs');
 
 test('store ZIP loads and includes HTTPS rule sync and lets users decline sharing', { timeout: 30000 }, async t => {
@@ -25,7 +26,7 @@ test('store ZIP loads and includes HTTPS rule sync and lets users decline sharin
 
   const browser = await chromium.launchPersistentContext('', {
     channel: 'chromium',
-    args: ['--disable-extensions-except=' + directory, '--load-extension=' + directory]
+    args: ['--disable-extensions-except=' + directory, '--load-extension=' + directory, ...blockRulesServer]
   });
   try {
     const worker = browser.serviceWorkers()[0] || await browser.waitForEvent('serviceworker');

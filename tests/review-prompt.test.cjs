@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const { resolve } = require('node:path');
 const { test } = require('node:test');
 const { chromium } = require('playwright');
+const { blockRulesServer } = require('./offline.cjs');
 
 const directory = resolve(__dirname, '..');
 const storeURL = 'https://chromewebstore.google.com/detail/cdcpmpkncadmfbpndnpndkljhdoefmmm/reviews';
@@ -9,7 +10,7 @@ const storeURL = 'https://chromewebstore.google.com/detail/cdcpmpkncadmfbpndnpnd
 test('review prompt appears after 100 blocks, can be snoozed and stops after a visit', { timeout: 30000 }, async t => {
   const browser = await chromium.launchPersistentContext('', {
     channel: 'chromium',
-    args: ['--disable-extensions-except=' + directory, '--load-extension=' + directory]
+    args: ['--disable-extensions-except=' + directory, '--load-extension=' + directory, ...blockRulesServer]
   });
   t.after(() => browser.close());
   const worker = browser.serviceWorkers()[0] || await browser.waitForEvent('serviceworker');
@@ -44,7 +45,14 @@ test('review prompt appears after 100 blocks, can be snoozed and stops after a v
   await open(counters(100));
   assert.equal(await prompt.isVisible(), true);
   // Chrome ограничивает высоту меню 600 пикселями.
-  assert.ok(await popup.locator('main').evaluate(main => main.getBoundingClientRect().height) <= 600);
+  // Системный шрифт зависит от ОС, поэтому проверяем и широкий.
+  for (const font of ['system-ui', 'Verdana, "DejaVu Sans", sans-serif']) {
+    const height = await popup.evaluate(font => {
+      document.documentElement.style.fontFamily = font;
+      return document.querySelector('main').getBoundingClientRect().height;
+    }, font);
+    assert.ok(height <= 600, `popup height is ${height} with ${font}`);
+  }
 
   // Пока меню сообщает о проблеме, предложения нет.
   await popup.evaluate(() => { document.querySelector('#status').hidden = false; });
