@@ -20,6 +20,8 @@ test('store ZIP loads and includes HTTPS rule sync and lets users decline sharin
   assert.ok(manifest.permissions.includes('alarms'));
   assert.ok((await readFile(join(directory, 'src/rule-sync.js'), 'utf8'))
     .includes('https://blockads.2x2.ceo/rules'));
+  assert.match(await readFile(join(directory, 'src/popup/popup.html'), 'utf8'),
+    /<footer>Разработчик: <a href="https:\/\/2x2\.ceo\/ru\/"/);
 
   const browser = await chromium.launchPersistentContext('', {
     channel: 'chromium',
@@ -79,7 +81,7 @@ test('store ZIP loads and includes HTTPS rule sync and lets users decline sharin
     assert.equal(await popup.locator('#sync-rules').isVisible(), false);
     const pick = popup.locator('#pick-block');
     await pick.hover();
-    assert.equal(await pick.evaluate(button => getComputedStyle(button).backgroundColor), 'rgb(14, 80, 60)');
+    assert.equal(await pick.evaluate(button => getComputedStyle(button).backgroundColor), 'rgb(27, 67, 131)');
     const enabled = popup.locator('#enabled');
     assert.equal(await enabled.getAttribute('aria-pressed'), 'true');
     assert.equal(await popup.locator('#ya-ru-enabled').getAttribute('aria-pressed'), 'true');
